@@ -21,3 +21,29 @@
 .authMessage{padding:12px;background:#f8edeb;color:var(--wood);font-size:12px;line-height:1.7;margin:18px 0 0;overflow-wrap:anywhere}
 .authBack{display:block;text-align:center;margin-top:26px;color:var(--muted);font-size:12px}
 @media(max-width:520px){.authCard{padding:30px 22px}}
+
+.dashboardPage{min-height:100vh;background:#fbf4f1}
+.dashboardHeader{height:78px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;background:#fffdfc;border-bottom:1px solid #f0e3df}
+.dashboardSignOut{border:1px solid #e5d4cf;background:transparent;color:var(--wood);padding:10px 16px;cursor:pointer}
+.dashboardContent{width:min(100% - 40px,900px);margin:0 auto;padding:62px 0 90px}
+.dashboardContent>h1{font-size:clamp(38px,6vw,56px);margin:14px 0}
+.dashboardIntro{color:var(--muted);font-size:14px;margin-bottom:34px}
+.dashboardPanel,.eventCard{background:#fffdfc;border:1px solid #efdfda;padding:26px;margin-bottom:24px;box-shadow:0 10px 30px #77545b0b}
+.dashboardPanel h2,.eventListSection>h2{font:26px Georgia,serif;color:var(--wood);margin-bottom:20px}
+.eventCreateForm,.eventCreateForm label{display:grid;gap:9px}
+.eventCreateForm{gap:16px}
+.eventCreateForm label,.recipientLabel{font-size:12px;color:var(--wood)}
+.eventCreateForm input,.recipientLabel input{width:100%;padding:13px;border:1px solid #e7d7d2;background:white;color:var(--ink);font:14px Arial,sans-serif}
+.eventFormGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.eventCreateForm .button{justify-self:start;border:0;cursor:pointer}
+.eventCreateForm button:disabled,.exportButton:disabled{opacity:.6}
+.eventCardTop{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:22px}
+.eventCardTop h3{font:23px Georgia,serif;color:var(--wood);margin-bottom:7px}
+.eventCardTop p,.exportHint{font-size:12px;color:var(--muted);margin:0}
+.eventStatus{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#96766f;background:#f8edeb;padding:7px 9px}
+.recipientLabel{display:grid;gap:9px;margin-bottom:14px}
+.exportButton{border:0;cursor:pointer}
+.exportHint{margin-top:12px;line-height:1.6}
+.dashboardEmpty{padding:20px;background:#fffdfc;color:var(--muted);font-size:13px}
+.dashboardMessage{padding:14px;background:#f8edeb;color:var(--wood);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+@media(max-width:560px){.dashboardContent{padding-top:42px}.dashboardPanel,.eventCard{padding:20px}.eventFormGrid{grid-template-columns:1fr}.eventCardTop{flex-direction:column}}
