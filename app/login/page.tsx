@@ -2,9 +2,11 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,9 +29,8 @@ export default function LoginPage() {
       setMessage(result.error.message);
       return;
     }
-    setMessage(mode === "login"
-      ? "Login successful. Your owner account is now connected."
-      : "Account created. Check your email for a confirmation link before logging in.");
+    if (mode === "login") { router.push("/dashboard"); return; }
+    setMessage("Account created. Check your email for a confirmation link before logging in.");
   }
 
   return (
