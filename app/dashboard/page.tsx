@@ -6,14 +6,11 @@ import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
 type EventItem = {
-  id: string;
-  title: string;
-  slug: string;
-  event_date: string | null;
-  venue: string | null;
-  recipient_email: string | null;
-  is_published: boolean;
+  id: string; title: string; slug: string; event_date: string | null;
+  venue: string | null; recipient_email: string | null; is_published: boolean;
 };
+type Entry = { id: string; event_id: string; guest_name: string; message: string; created_at: string; moderation_status: string };
+type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; previewUrl?: string };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -26,6 +23,10 @@ export default function DashboardPage() {
   const [workingId, setWorkingId] = useState("");
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
+  const [reviewingId, setReviewingId] = useState("");
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   async function loadEvents() {
     if (!supabase) return;
@@ -67,12 +68,46 @@ export default function DashboardPage() {
     else { setTitle(""); setEventDate(""); setVenue(""); setMessage("Event created."); await loadEvents(); }
   }
 
+  async function loadReview(eventItem: EventItem) {
+    if (!supabase) return;
+    if (reviewingId === eventItem.id) { setReviewingId(""); setEntries([]); setPhotos([]); return; }
+    setReviewingId(eventItem.id); setReviewBusy(true); setMessage("");
+    const [{ data: entryData, error: entryError }, { data: photoData, error: photoError }] = await Promise.all([
+      supabase.from("guestbook_entries").select("id,event_id,guest_name,message,created_at,moderation_status")
+        .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
+      supabase.from("guest_photos").select("id,event_id,storage_path,caption,created_at,moderation_status")
+        .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
+    ]);
+    if (entryError || photoError) setMessage("Could not load submissions. Please try again.");
+    const photoRows = (photoData || []) as Photo[];
+    const withPreviews = await Promise.all(photoRows.map(async photo => {
+      const { data } = await supabase!.storage.from("everlune-guest-photos").createSignedUrl(photo.storage_path, 300);
+      return { ...photo, previewUrl: data?.signedUrl };
+    }));
+    setEntries((entryData || []) as Entry[]);
+    setPhotos(withPreviews);
+    setReviewBusy(false);
+  }
+
+  async function setEntryStatus(entry: Entry, status: "approved" | "rejected") {
+    if (!supabase) return;
+    const { error } = await supabase.from("guestbook_entries").update({ moderation_status: status }).eq("id", entry.id);
+    if (error) setMessage("Could not update this message.");
+    else setEntries(current => current.map(item => item.id === entry.id ? { ...item, moderation_status: status } : item));
+  }
+
+  async function setPhotoStatus(photo: Photo, status: "approved" | "rejected") {
+    if (!supabase) return;
+    const { error } = await supabase.from("guest_photos").update({ moderation_status: status }).eq("id", photo.id);
+    if (error) setMessage("Could not update this photo.");
+    else setPhotos(current => current.map(item => item.id === photo.id ? { ...item, moderation_status: status } : item));
+  }
+
   async function sendCollection(eventItem: EventItem) {
     if (!supabase) return;
     const recipientEmail = (emails[eventItem.id] ?? eventItem.recipient_email ?? "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
-      setMessage("Please enter a valid recipient email address.");
-      return;
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipientEmail)) {
+      setMessage("Please enter a valid recipient email address."); return;
     }
     setWorkingId(eventItem.id); setMessage("");
     const { data } = await supabase.auth.getSession();
@@ -80,8 +115,7 @@ export default function DashboardPage() {
     if (!token) { setWorkingId(""); router.replace("/login"); return; }
     try {
       const response = await fetch("/api/events/export-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ eventId: eventItem.id, recipientEmail }),
       });
       const result = await response.json();
@@ -129,6 +163,38 @@ export default function DashboardPage() {
                 <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
                 <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
               </div>
+              <button className="reviewToggle" onClick={() => loadReview(item)}>
+                {reviewingId === item.id ? "Close moderation" : "Review guest submissions"}
+              </button>
+              {reviewingId === item.id && (
+                <section className="moderationPanel">
+                  {reviewBusy ? <p>Loading submissions...</p> : <>
+                    <h4>Guest messages</h4>
+                    {entries.length === 0 ? <p className="moderationEmpty">No messages submitted yet.</p> : entries.map(entry => (
+                      <article className="moderationItem" key={entry.id}>
+                        <div className="moderationItemTop"><strong>{entry.guest_name}</strong><span className={`moderationStatus ${entry.moderation_status}`}>{entry.moderation_status}</span></div>
+                        <p>{entry.message}</p>
+                        {entry.moderation_status === "pending" && <div className="moderationActions">
+                          <button onClick={() => setEntryStatus(entry, "approved")}>Approve</button>
+                          <button onClick={() => setEntryStatus(entry, "rejected")}>Reject</button>
+                        </div>}
+                      </article>
+                    ))}
+                    <h4>Guest photos</h4>
+                    {photos.length === 0 ? <p className="moderationEmpty">No photos submitted yet.</p> : <div className="moderationPhotoGrid">{photos.map(photo => (
+                      <article className="moderationItem" key={photo.id}>
+                        {photo.previewUrl ? <img className="moderationPhoto" src={photo.previewUrl} alt="Guest submission" /> : <p className="moderationEmpty">Preview unavailable</p>}
+                        {photo.caption && <p>{photo.caption}</p>}
+                        <span className={`moderationStatus ${photo.moderation_status}`}>{photo.moderation_status}</span>
+                        {photo.moderation_status === "pending" && <div className="moderationActions">
+                          <button onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>
+                          <button onClick={() => setPhotoStatus(photo, "rejected")}>Reject</button>
+                        </div>}
+                      </article>
+                    ))}</div>}
+                  </>}
+                </section>
+              )}
               <label className="recipientLabel">Email address to receive the ZIP collection
                 <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
               </label>
