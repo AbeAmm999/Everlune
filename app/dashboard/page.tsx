@@ -1,0 +1,146 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { supabase } from "../../lib/supabase";
+
+type EventItem = {
+  id: string;
+  title: string;
+  slug: string;
+  event_date: string | null;
+  venue: string | null;
+  recipient_email: string | null;
+  is_published: boolean;
+};
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [title, setTitle] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [venue, setVenue] = useState("");
+  const [emails, setEmails] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [workingId, setWorkingId] = useState("");
+  const [message, setMessage] = useState("");
+  const [ready, setReady] = useState(false);
+
+  async function loadEvents() {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("events")
+      .select("id,title,slug,event_date,venue,recipient_email,is_published")
+      .order("created_at", { ascending: false });
+    if (error) setMessage(error.message);
+    else setEvents((data || []) as EventItem[]);
+  }
+
+  useEffect(() => {
+    if (!supabase) { setMessage("Supabase is not configured."); setReady(true); return; }
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (!data.session) router.replace("/login");
+      else { setReady(true); loadEvents(); }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) router.replace("/login");
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [router]);
+
+  async function createEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !title.trim()) return;
+    setBusy(true); setMessage("");
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) { router.replace("/login"); return; }
+    const baseSlug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "event";
+    const slug = `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
+    const { error } = await supabase.from("events").insert({
+      owner_id: userData.user.id, title: title.trim(), slug,
+      event_date: eventDate || null, venue: venue.trim() || null,
+    });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else { setTitle(""); setEventDate(""); setVenue(""); setMessage("Event created."); await loadEvents(); }
+  }
+
+  async function sendCollection(eventItem: EventItem) {
+    if (!supabase) return;
+    const recipientEmail = (emails[eventItem.id] ?? eventItem.recipient_email ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+      setMessage("Please enter a valid recipient email address.");
+      return;
+    }
+    setWorkingId(eventItem.id); setMessage("");
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) { setWorkingId(""); router.replace("/login"); return; }
+    try {
+      const response = await fetch("/api/events/export-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ eventId: eventItem.id, recipientEmail }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not send the collection.");
+      setMessage(result.message);
+      setEvents(current => current.map(item => item.id === eventItem.id ? { ...item, recipient_email: recipientEmail } : item));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not send the collection.");
+    } finally { setWorkingId(""); }
+  }
+
+  async function signOut() {
+    await supabase?.auth.signOut();
+    router.replace("/login");
+  }
+
+  if (!ready) return <main className="authPage"><p>Loading your Everlune space...</p></main>;
+
+  return (
+    <main className="dashboardPage">
+      <header className="dashboardHeader">
+        <Link className="wordmark" href="/">Everlune<span>.</span></Link>
+        <button className="dashboardSignOut" onClick={signOut}>Log out</button>
+      </header>
+      <section className="dashboardContent">
+        <div className="eyebrow">YOUR PRIVATE WORKSPACE</div>
+        <h1>Event dashboard</h1>
+        <p className="dashboardIntro">Create and manage your wedding guestbook collections.</p>
+        <section className="dashboardPanel">
+          <h2>Create an event</h2>
+          <form className="eventCreateForm" onSubmit={createEvent}>
+            <label>Event or couple name<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Aisha & Daniel" /></label>
+            <div className="eventFormGrid">
+              <label>Event date<input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} /></label>
+              <label>Venue<input value={venue} onChange={e => setVenue(e.target.value)} placeholder="Venue (optional)" /></label>
+            </div>
+            <button className="button" disabled={busy}>{busy ? "Creating..." : "Create event"}</button>
+          </form>
+        </section>
+        <section className="eventListSection">
+          <h2>Your events</h2>
+          {events.length === 0 ? <p className="dashboardEmpty">No events yet. Create your first event above.</p> : events.map(item => (
+            <article className="eventCard" key={item.id}>
+              <div className="eventCardTop">
+                <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
+                <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
+              </div>
+              <label className="recipientLabel">Email address to receive the ZIP collection
+                <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
+              </label>
+              <button className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
+                {workingId === item.id ? "Preparing ZIP and sending..." : "Create ZIP & email collection"}
+              </button>
+              <p className="exportHint">Includes approved guest messages and available approved photos.</p>
+            </article>
+          ))}
+        </section>
+        {message && <p className="dashboardMessage" role="status">{message}</p>}
+      </section>
+    </main>
+  );
+}
