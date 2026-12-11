@@ -127,6 +127,21 @@ export default function DashboardPage() {
     } finally { setWorkingId(""); }
   }
 
+
+  async function togglePublish(eventItem: EventItem) {
+    if (!supabase) return;
+    setWorkingId(eventItem.id); setMessage("");
+    const { error } = await supabase.from("events")
+      .update({ is_published: !eventItem.is_published })
+      .eq("id", eventItem.id);
+    if (error) setMessage("Could not update publishing status. Please try again.");
+    else {
+      setEvents(current => current.map(item => item.id === eventItem.id ? { ...item, is_published: !item.is_published } : item));
+      setMessage(eventItem.is_published ? "Event unpublished." : "Event published. Your guestbook link is ready.");
+    }
+    setWorkingId("");
+  }
+
   async function signOut() {
     await supabase?.auth.signOut();
     router.replace("/login");
@@ -162,6 +177,15 @@ export default function DashboardPage() {
               <div className="eventCardTop">
                 <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
                 <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
+              </div>
+              <div className="publishRow">
+                <button className="publishButton" disabled={workingId === item.id} onClick={() => togglePublish(item)}>
+                  {item.is_published ? "Unpublish event" : "Publish guestbook"}
+                </button>
+                {item.is_published && <div className="guestLinkRow">
+                  <a href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook</a>
+                  <button type="button" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy guestbook link</button>
+                </div>}
               </div>
               <button className="reviewToggle" onClick={() => loadReview(item)}>
                 {reviewingId === item.id ? "Close moderation" : "Review guest submissions"}
