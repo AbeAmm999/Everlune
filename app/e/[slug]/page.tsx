@@ -43,7 +43,9 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
     if (!apiUrl || !publicKey) return;
     setSending(true); setStatus("");
     const form = new FormData();
-    form.set("guestName", guestName); form.set("message", message); form.set("caption", caption); form.set("website", "");
+    form.set("guestName", guestName); form.set("message", message); form.set("caption", caption);
+    const honeypot = e.currentTarget.elements.namedItem("website") as HTMLInputElement | null;
+    form.set("website", honeypot?.value || "");
     if (photo) form.set("photo", photo);
     try {
       const response = await fetch(apiUrl + "/functions/v1/everlune-guestbook?slug=" + encodeURIComponent(params.slug), {
