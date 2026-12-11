@@ -68,7 +68,7 @@ export default function Home() {
       <section className="hero">
         <div className="heroText">
           <div className="eyebrow"><span className="eyebrowLine"/> {t.eyebrow}</div>
-          <h1>{t.title.split("\\n").map((line, i) => <span key={i}>{line}</span>)}</h1>
+          <h1>{t.title.split("\n").map((line, i) => <span key={i}>{line}</span>)}</h1>
           <p className="lead">{t.intro}</p>
           <div className="heroButtons"><a className="button" href={wa}>{t.create}<ArrowRight size={17}/></a><a className="textLink" href="#how">{t.explore}</a></div>
           <div className="trust"><span className="tinyHeart"><Heart size={14} fill="currentColor"/></span>{t.note}</div>
