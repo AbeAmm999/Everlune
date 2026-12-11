@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://everlune-abeamm999.vercel.app";
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -23,14 +25,18 @@ export default function LoginPage() {
     setBusy(true);
     const result = mode === "login"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/login" } });
+      : await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: `${SITE_URL}/login` },
+        });
     setBusy(false);
     if (result.error) {
       setMessage(result.error.message);
       return;
     }
     if (mode === "login") { router.push("/dashboard"); return; }
-    setMessage("Account created. Check your email for a confirmation link before logging in.");
+    setMessage("Account created. Check your email for a confirmation link. After confirming, return here and log in.");
   }
 
   return (
