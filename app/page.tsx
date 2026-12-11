@@ -5,7 +5,7 @@ import { Camera, Heart, Languages, Menu, MessageCircle, QrCode, Sparkles, ArrowR
 
 const copy = {
   en: {
-    nav1: "How it works", nav2: "Memories", nav3: "Contact", book: "Book your event",
+    nav1: "How it works", nav2: "Memories", nav3: "Contact", login: "Owner login", book: "Book your event",
     eyebrow: "A DIGITAL WEDDING GUESTBOOK",
     title: "Every moment,\na beautiful memory.",
     intro: "Bring your wedding memories together. Let your guests share photos, leave heartfelt wishes and relive every lovely moment.",
@@ -24,7 +24,7 @@ const copy = {
     contact: "Book via WhatsApp", footer: "Every Moment, A Beautiful Memory."
   },
   ms: {
-    nav1: "Cara penggunaan", nav2: "Kenangan", nav3: "Hubungi", book: "Tempah majlis",
+    nav1: "Cara penggunaan", nav2: "Kenangan", nav3: "Hubungi", login: "Log masuk pemilik", book: "Tempah majlis",
     eyebrow: "BUKU TETAMU PERKAHWINAN DIGITAL",
     title: "Setiap detik,\nsebuah kenangan indah.",
     intro: "Satukan kenangan hari istimewa anda. Biarkan tetamu berkongsi gambar, meninggalkan ucapan dan mengingati setiap detik indah.",
@@ -56,7 +56,7 @@ export default function Home() {
       <header className="header">
         <a className="wordmark" href="#" aria-label="Everlune home">Everlune<span>.</span></a>
         <nav className={menuOpen ? "nav open" : "nav"}>
-          <a href="#how">{t.nav1}</a><a href="#memories">{t.nav2}</a><a href="#contact">{t.nav3}</a>
+          <a href="#how">{t.nav1}</a><a href="#memories">{t.nav2}</a><a href="#contact">{t.nav3}</a><a href="/login">{t.login}</a>
         </nav>
         <div className="headerActions">
           <button className="language" onClick={() => setLang(lang === "en" ? "ms" : "en")} aria-label="Change language"><Languages size={16}/>{lang === "en" ? "EN" : "BM"}</button>
