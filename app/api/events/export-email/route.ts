@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       if (totalMediaBytes > MAX_ZIP_BYTES) {
         return NextResponse.json({ error: "This collection is too large to email as one ZIP. Please reduce the number or size of recordings and photos and try again." }, { status: 413 });
       }
-      const mediaType = item.media_type === "video" || item.media_type === "audio" ? item.media_type : "image";
+      const mediaType: "image" | "video" | "audio" = item.media_type === "video" || item.media_type === "audio" ? item.media_type : "image";
       mediaCounts[mediaType] += 1;
       const extension = item.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
       const filenameBase = `${mediaType}-${String(mediaCounts[mediaType]).padStart(3, "0")}`;
