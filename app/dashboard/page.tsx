@@ -113,6 +113,28 @@ export default function DashboardPage() {
     else setPhotos(current => current.map(item => item.id === photo.id ? { ...item, moderation_status: status } : item));
   }
 
+  
+  async function deleteGuestEntry(entry: Entry) {
+    if (!supabase || !window.confirm("Permanently delete this guest message? This cannot be undone.")) return;
+    setMessage("");
+    const { error } = await supabase.from("guestbook_entries").delete().eq("id", entry.id);
+    if (error) setMessage("Could not delete this guest message. Please try again.");
+    else {
+      setEntries(current => current.filter(item => item.id !== entry.id));
+      setMessage("Guest message permanently deleted.");
+    }
+  }
+
+  async function deleteGuestPhoto(photo: Photo) {
+    if (!supabase || !window.confirm("Permanently delete this guest upload? The file and its guestbook entry will be removed. This cannot be undone.")) return;
+    setMessage("");
+    const { error } = await supabase.from("guest_photos").delete().eq("id", photo.id);
+    if (error) { setMessage("Could not delete this guest upload. Please try again."); return; }
+    setPhotos(current => current.filter(item => item.id !== photo.id));
+    const { error: storageError } = await supabase.storage.from("everlune-guest-photos").remove([photo.storage_path]);
+    setMessage(storageError ? "Upload record deleted. The stored file could not be cleaned up automatically." : "Guest upload permanently deleted.");
+  }
+
   async function sendCollection(eventItem: EventItem) {
     if (!supabase) return;
     const recipientEmail = (emails[eventItem.id] ?? eventItem.recipient_email ?? "").trim();
@@ -425,6 +447,7 @@ export default function DashboardPage() {
                           <div className="moderationActions">
                             {entry.moderation_status !== "approved" && <button type="button" onClick={() => setEntryStatus(entry, "approved")}>Approve</button>}
                             {entry.moderation_status !== "rejected" && <button type="button" className="moderationSecondaryAction" onClick={() => setEntryStatus(entry, "rejected")}>{entry.moderation_status === "approved" ? "Hide from guestbook" : "Reject"}</button>}
+                            <button type="button" className="moderationDeleteAction" onClick={() => deleteGuestEntry(entry)}>Delete</button>
                           </div>
                         </article>
                       ))}
@@ -439,6 +462,7 @@ export default function DashboardPage() {
                           <div className="moderationActions">
                             {photo.moderation_status !== "approved" && <button type="button" onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>}
                             {photo.moderation_status !== "rejected" && <button type="button" className="moderationSecondaryAction" onClick={() => setPhotoStatus(photo, "rejected")}>{photo.moderation_status === "approved" ? "Hide from guestbook" : "Reject"}</button>}
+                            <button type="button" className="moderationDeleteAction" onClick={() => deleteGuestPhoto(photo)}>Delete</button>
                           </div>
                         </article>
                       ))}</div>}
