@@ -214,3 +214,27 @@
 
 /* Alternate real wedding-rings photograph for the made of moments tile */
 .tile1{background-image:linear-gradient(180deg,#5a3c3c12,#5a3c3c55),url('https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=900&q=85');background-size:cover;background-position:center;color:#fff}
+
+.storyStudio{margin:22px 0;padding:22px;background:#fbf3f0;border:1px solid #efdfda}
+.storyStudio h3{font:26px Georgia,serif;color:var(--wood);margin:10px 0}
+.storyStudio>p{font-size:12px;line-height:1.7;color:var(--muted)}
+.storyStudioPreview{position:relative;width:min(100%,250px);aspect-ratio:9/16;margin:18px auto;background:#f5e7e4;border:7px solid white;box-shadow:0 12px 30px #77545b20;overflow:hidden}
+.storyPreviewImage{width:100%;height:100%;object-fit:cover}
+.storyPreviewImage.filter-warm{filter:sepia(.18) saturate(1.12)}
+.storyPreviewImage.filter-soft{filter:saturate(.82) brightness(1.06)}
+.storyPreviewImage.filter-mono{filter:grayscale(1) contrast(1.04)}
+.storyPreviewOverlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:18px 12px 28px;text-align:center;color:white;background:linear-gradient(180deg,transparent 55%,#241417a8)}
+.storyPreviewOverlay small{position:absolute;top:18px;color:#754c50;font:italic 12px Georgia,serif}
+.storyPreviewOverlay strong{font:21px Georgia,serif;text-shadow:0 2px 8px #0008}
+.storyPreviewOverlay span{font:9px Arial,sans-serif;letter-spacing:1px}
+.storyPreviewOverlay.template-classic{outline:5px solid #c9a77c;outline-offset:-12px}
+.storyPreviewOverlay.template-blush small{color:#fff}
+.storyPreviewOverlay.template-minimal{background:linear-gradient(180deg,#fff0 58%,#49383a99)}
+.storyChoiceGroup{margin:15px 0}.storyChoiceGroup>b{display:block;font-size:12px;color:var(--wood);margin-bottom:9px}
+.storyChoices{display:flex;flex-wrap:wrap;gap:7px}
+.storyChoices button,.storyShareButton{border:1px solid #dfc9c4;background:#fffdfc;color:var(--wood);padding:9px 12px;font-size:11px;cursor:pointer}
+.storyChoices button.selected{background:var(--wood);color:#fff;border-color:var(--wood)}
+.storyStudioActions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.storyStudioActions .button{font-size:12px;border:0;cursor:pointer}
+.storyStudioActions button:disabled{opacity:.6}
+.storyShareButton{font-size:12px;padding:13px 16px}
