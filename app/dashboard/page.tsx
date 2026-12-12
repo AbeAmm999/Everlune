@@ -442,7 +442,7 @@ export default function DashboardPage() {
                     {photographerLinkId && <button type="button" onClick={() => revokePhotographerLink(item)}>Revoke link</button>}
                   </div>
                   {photographerUrl && <div className="photographerShare"><a href={photographerUrl} target="_blank" rel="noreferrer">{photographerUrl}</a><button type="button" onClick={() => { navigator.clipboard.writeText(photographerUrl); setMessage("Photographer link copied."); }}>Copy link</button></div>}
-                  {officialPhotos.some(photo => photo.is_published) && <div className="officialGuestbookShortcut"><a href={"/e/" + item.slug} target="_blank" rel="noreferrer">View Wedding Guestbook &amp; Slideshow</a></div>}
+                  {officialPhotos.some(photo => photo.is_published) && <div className="officialGuestbookShortcut"><a href={"/dashboard/screen/" + item.slug} target="_blank" rel="noreferrer">Open Wedding Screen (Owner Only)</a></div>}
                   {officialPhotos.length === 0 ? <p className="moderationEmpty">No official photos uploaded yet.</p> : officialPhotos.map((photo, index) => <article className="officialPhotoRow" key={photo.id}>
                     {photo.previewUrl && photo.content_type?.startsWith("image/") && !/raw|tiff|heic/i.test(photo.content_type) ? <img src={photo.previewUrl} alt={photo.file_name} /> : <div className="officialFileIcon">📷</div>}
                     <div className="officialPhotoDetails"><strong>{photo.file_name}</strong><small>{(Number(photo.file_size || 0) / 1048576).toFixed(1)} MB · {photo.source} · {photo.is_published ? "Published" : "Pending"}</small>
