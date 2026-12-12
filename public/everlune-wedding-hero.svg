@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#fff9f5"/><stop offset=".56" stop-color="#f8e4e0"/><stop offset="1" stop-color="#f0d0cb"/></linearGradient>
+ <linearGradient id="curtain" x2="1"><stop stop-color="#d9b9b4"/><stop offset=".18" stop-color="#fff8f2"/><stop offset=".48" stop-color="#ead4d0"/><stop offset=".77" stop-color="#fff9f3"/><stop offset="1" stop-color="#d5b0ad"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff1bf"/><stop offset=".45" stop-color="#c99a55"/><stop offset="1" stop-color="#8f6339"/></linearGradient>
+ <linearGradient id="sofa" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#decac3"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#fff7f2"/><stop offset="1" stop-color="#e9c9c4"/></linearGradient>
+ <linearGradient id="dress" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#eadbd4"/></linearGradient>
+ <linearGradient id="suit" x2="1"><stop stop-color="#fff3dc"/><stop offset="1" stop-color="#d8c2a3"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fffbdc" stop-opacity=".95"/><stop offset="1" stop-color="#f3dca7" stop-opacity="0"/></radialGradient>
+ <pattern id="wall" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40L40 0M-10 10L10-10M30 50L50 30" stroke="#e4c9c3" stroke-opacity=".12" stroke-width="1"/></pattern>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="900" height="1200" fill="url(#bg)"/><rect width="900" height="890" fill="url(#wall)"/>
+<ellipse cx="450" cy="1100" rx="360" ry="40" fill="#ba8b83" opacity=".25" filter="url(#shadow)"/>
+<!-- draped stage curtains -->
+<path d="M0 0H900V835Q816 770 785 525Q740 222 900 0H0Q160 230 112 530Q87 750 0 835Z" fill="url(#curtain)"/>
+<path d="M0 0Q142 145 101 420Q80 650 0 795V0M900 0Q762 155 806 432Q835 669 900 795V0" fill="#b78e8d" opacity=".18"/>
+<path d="M70 0Q180 190 145 480T103 795M830 0Q720 190 755 480T797 795" fill="none" stroke="#fff9f4" stroke-width="24" opacity=".6"/>
+<path d="M0 832Q150 754 235 847Q450 960 665 847Q760 755 900 832" fill="none" stroke="#c19c83" stroke-width="5" opacity=".55"/>
+<!-- arch -->
+<path d="M165 770V388C165 220 292 106 450 106S735 220 735 388V770" fill="none" stroke="#fffdf8" stroke-width="40"/>
+<path d="M190 768V393C190 242 303 134 450 134S710 242 710 393V768" fill="none" stroke="url(#gold)" stroke-width="6"/>
+<path d="M210 760V399C210 260 315 154 450 154S690 260 690 399V760" fill="none" stroke="#fffdfb" stroke-width="9"/>
+<path d="M244 759V410C244 290 333 190 450 190S656 290 656 410V759" fill="none" stroke="#e9d7d1" stroke-width="3"/>
+<!-- arch carved details -->
+<g fill="none" stroke="#cba46c" stroke-width="3" opacity=".85">
+ <path d="M270 357q180-236 360 0M292 370q158-201 316 0M315 387q135-165 270 0"/>
+ <path d="M410 161q40-44 80 0q-40 30-80 0Z"/><path d="M450 129v58M431 158h38"/>
+ <path d="M185 604q32-33 64 0q-32 32-64 0ZM651 604q32-33 64 0q-32 32-64 0Z"/>
+</g>
+<!-- chandelier -->
+<g stroke="url(#gold)" fill="none" stroke-width="4">
+ <path d="M450 0V48M410 48h80M424 48l-30 44M476 48l30 44M394 92h112"/>
+ <path d="M410 92q-12 36 0 58q40 28 80 0q12-22 0-58M450 94v80M419 120h62"/>
+ <path d="M394 92l-22 52M506 92l22 52M372 144l-12 24M528 144l12 24"/>
+ <path d="M400 151q-25 22-28 48M500 151q25 22 28 48"/>
+</g>
+<g fill="#fff3c8"><circle cx="372" cy="174" r="9"/><circle cx="528" cy="174" r="9"/><circle cx="450" cy="185" r="10"/><circle cx="402" cy="95" r="7"/><circle cx="498" cy="95" r="7"/></g>
+<ellipse cx="450" cy="134" rx="140" ry="130" fill="url(#glow)" opacity=".5"/>
+<!-- side lanterns -->
+<g stroke="url(#gold)" stroke-width="5" fill="none"><path d="M73 560h95l-8 180H81Z M95 560v-40q25-30 50 0v40"/><path d="M732 560h95l-8 180h-79Z M754 560v-40q25-30 50 0v40"/></g>
+<g fill="#fff3c7"><path d="M116 684q-17-34 0-60q17 26 0 60Z"/><path d="M775 684q-17-34 0-60q17 26 0 60Z"/></g>
+<g fill="#f2dba7" opacity=".45"><ellipse cx="120" cy="702" rx="40" ry="56" filter="url(#shadow)"/><ellipse cx="780" cy="702" rx="40" ry="56" filter="url(#shadow)"/></g>
+<!-- flower garlands on arch -->
+<g>
+ <path d="M180 406Q245 210 382 160M720 406Q655 210 518 160" fill="none" stroke="#668b68" stroke-width="8"/>
+ <path d="M190 384Q250 235 375 175M710 384Q650 235 525 175" fill="none" stroke="#9caf86" stroke-width="4"/>
+</g>
+<g>
+ <g fill="#f0b4bb"><circle cx="204" cy="335" r="27"/><circle cx="230" cy="273" r="24"/><circle cx="274" cy="222" r="27"/><circle cx="325" cy="184" r="23"/><circle cx="371" cy="167" r="24"/><circle cx="696" cy="335" r="27"/><circle cx="670" cy="273" r="24"/><circle cx="626" cy="222" r="27"/><circle cx="575" cy="184" r="23"/><circle cx="529" cy="167" r="24"/></g>
+ <g fill="#fff9ec"><circle cx="184" cy="378" r="23"/><circle cx="252" cy="245" r="21"/><circle cx="307" cy="199" r="20"/><circle cx="350" cy="171" r="16"/><circle cx="716" cy="378" r="23"/><circle cx="648" cy="245" r="21"/><circle cx="593" cy="199" r="20"/><circle cx="550" cy="171" r="16"/></g>
+ <g fill="#d98c9d"><circle cx="207" cy="334" r="9"/><circle cx="274" cy="222" r="9"/><circle cx="371" cy="167" r="8"/><circle cx="693" cy="334" r="9"/><circle cx="626" cy="222" r="9"/><circle cx="529" cy="167" r="8"/></g>
+ <g fill="#e5c888"><circle cx="212" cy="385" r="11"/><circle cx="240" cy="301" r="10"/><circle cx="297" cy="241" r="11"/><circle cx="342" cy="196" r="9"/><circle cx="688" cy="385" r="11"/><circle cx="660" cy="301" r="10"/><circle cx="603" cy="241" r="11"/><circle cx="558" cy="196" r="9"/></g>
+</g>
+<!-- lower floral arrangements -->
+<g>
+ <path d="M40 840q70-95 135-4M860 840q-70-95-135-4" stroke="#648466" stroke-width="7" fill="none"/>
+ <g fill="#fff8ed"><circle cx="52" cy="802" r="43"/><circle cx="105" cy="762" r="34"/><circle cx="156" cy="808" r="39"/><circle cx="846" cy="802" r="43"/><circle cx="795" cy="762" r="34"/><circle cx="744" cy="808" r="39"/></g>
+ <g fill="#f3aab6"><circle cx="22" cy="864" r="38"/><circle cx="105" cy="843" r="44"/><circle cx="170" cy="856" r="35"/><circle cx="878" cy="864" r="38"/><circle cx="795" cy="843" r="44"/><circle cx="730" cy="856" r="35"/></g>
+ <g fill="#d77f92"><circle cx="52" cy="802" r="12"/><circle cx="156" cy="808" r="12"/><circle cx="105" cy="843" r="14"/><circle cx="846" cy="802" r="12"/><circle cx="744" cy="808" r="12"/><circle cx="795" cy="843" r="14"/></g>
+ <g fill="#b5bd8e"><ellipse cx="49" cy="749" rx="10" ry="26" transform="rotate(-35 49 749)"/><ellipse cx="150" cy="756" rx="10" ry="26" transform="rotate(32 150 756)"/><ellipse cx="851" cy="749" rx="10" ry="26" transform="rotate(35 851 749)"/><ellipse cx="750" cy="756" rx="10" ry="26" transform="rotate(-32 750 756)"/></g>
+</g>
+<!-- sofa shadow, legs and tufted back -->
+<ellipse cx="450" cy="966" rx="300" ry="34" fill="#8f6d65" opacity=".17" filter="url(#shadow)"/>
+<path d="M190 721Q450 680 710 721L744 916Q745 958 704 958H196Q155 958 156 916Z" fill="url(#sofa)" stroke="#cbb5a9" stroke-width="6"/>
+<path d="M175 842Q135 830 136 883v78q0 24 29 24h43V828Z M725 842q40-12 39 41v78q0 24-29 24h-43V828Z" fill="#f7f0e9" stroke="#c8b0a5" stroke-width="7"/>
+<path d="M205 733q245-53 490 0v120q-245-40-490 0Z" fill="#fffaf4" stroke="#e0cfc7" stroke-width="3"/>
+<g fill="#f4e1dc" stroke="#ddc9c1" stroke-width="3"><circle cx="270" cy="790" r="10"/><circle cx="355" cy="778" r="10"/><circle cx="450" cy="775" r="10"/><circle cx="545" cy="778" r="10"/><circle cx="630" cy="790" r="10"/></g>
+<path d="M218 947v32M682 947v32" stroke="#99734e" stroke-width="12" stroke-linecap="round"/>
+<!-- groom body -->
+<path d="M313 855q-13 42-4 103l-17 87h76l19-113 12 113h76l-16-109q5-48-13-81Z" fill="url(#suit)" stroke="#c5ad91" stroke-width="4"/>
+<path d="M350 827q37-20 69 5l30 40-26 73-59-2-37-77Z" fill="#fff4df" stroke="#cdb48f" stroke-width="4"/>
+<path d="M366 833l28 43 24-42M393 875l-4 45" stroke="#c3a06d" stroke-width="4" fill="none"/>
+<path d="M300 1040h75q5 34-5 49h-80q-7-16 10-49M401 1040h73q17 27 11 49h-83q-9-19-1-49" fill="#55413a"/>
+<path d="M292 1082h91M397 1082h91" stroke="#9c7a66" stroke-width="6" stroke-linecap="round"/>
+<!-- groom neck and face -->
+<path d="M374 772h50v65q-25 26-50 0Z" fill="#c89170"/>
+<ellipse cx="398" cy="739" rx="66" ry="78" fill="#d8a17f"/>
+<path d="M335 734q-15-77 45-97 59-18 80 42l-7 36q-20-39-51-45-20 39-67 43Z" fill="#282526"/>
+<path d="M341 666q56-49 119-7l-9 30q-47-26-93 2Z" fill="#eee0bd" stroke="#a9885b" stroke-width="6"/>
+<path d="M364 743q10 7 21 0M410 743q10 7 21 0" stroke="#543c35" stroke-width="5" stroke-linecap="round"/>
+<path d="M390 772q12 10 25 0" fill="none" stroke="#8c4f4e" stroke-width="4" stroke-linecap="round"/>
+<!-- bride dress skirt and bodice -->
+<path d="M530 837q-41 10-52 66-10 69-92 152-30 37-21 68h332q0-28-23-62-71-98-84-157-8-50-60-67Z" fill="url(#dress)" stroke="#d4c0b7" stroke-width="5"/>
+<path d="M509 838q-10 38 10 81 55 38 112 120l-58 31q-71-64-100-135-11-52-7-86Z" fill="#fffdfa" opacity=".85"/>
+<path d="M522 839q40-35 79 0l33 57-40 51-72-19-35-62Z" fill="#f4e8df" stroke="#d5bfb5" stroke-width="4"/>
+<path d="M525 866q40 24 81 0M520 894q44 25 95 0M494 966q90 32 180 111M466 1007q77 45 134 91M430 1052q66 48 109 63" fill="none" stroke="#d7bcae" stroke-width="4" opacity=".75"/>
+<!-- bride arms and hands -->
+<path d="M515 864q-37 18-42 66 20 32 48 5l29-49M585 863q31 13 42 62-16 31-43 7l-29-45" fill="none" stroke="#d5a184" stroke-width="18" stroke-linecap="round"/>
+<path d="M535 785q39-10 73 20l-15 46q-33 15-69-4Z" fill="#d8a17f"/>
+<!-- hijab, head and tiara -->
+<path d="M506 770q-5-83 58-106 69-17 100 48 20 42 1 97-16 37-47 54l-29-27-68-1q-25-26-15-65Z" fill="#f2e8df" stroke="#d4c2b8" stroke-width="5"/>
+<ellipse cx="571" cy="747" rx="54" ry="67" fill="#dba687"/>
+<path d="M516 722q19-81 90-69 52 9 67 60-29-27-49-28-17-34-46-27-22 21-62 33Z" fill="#eee6df"/>
+<path d="M522 706q45-70 96-50 26 9 44 41" stroke="#c5a16c" stroke-width="5" fill="none"/>
+<g fill="#fff2c4" stroke="#c8a46d" stroke-width="3"><path d="M541 673l10-19 10 19M563 662l11-24 11 24M589 663l10-20 10 20"/></g>
+<path d="M544 746q9 6 17 0M580 746q9 6 17 0" stroke="#543b35" stroke-width="4" stroke-linecap="round"/>
+<path d="M562 775q19 18 39-1" fill="none" stroke="#9e5556" stroke-width="5" stroke-linecap="round"/>
+<!-- bouquet -->
+<path d="M533 869l-29 82M554 875l-20 78M575 876l-7 75" stroke="#638365" stroke-width="6" stroke-linecap="round"/>
+<g fill="#f1aab8" stroke="#fff4ec" stroke-width="3"><circle cx="520" cy="864" r="17"/><circle cx="546" cy="852" r="19"/><circle cx="570" cy="861" r="18"/><circle cx="552" cy="878" r="15"/></g>
+<g fill="#fff9ef"><circle cx="520" cy="864" r="6"/><circle cx="546" cy="852" r="7"/><circle cx="570" cy="861" r="6"/></g>
+<!-- floor reflection -->
+<path d="M0 1088Q450 1055 900 1088V1200H0Z" fill="url(#floor)"/>
+<path d="M130 1112q320 55 640 0M220 1158q230 38 460 0" stroke="#fff" stroke-width="11" opacity=".55" fill="none"/>
+<g fill="#fff" opacity=".7"><circle cx="144" cy="1118" r="6"/><circle cx="755" cy="1139" r="7"/><circle cx="420" cy="1160" r="5"/></g>
+<!-- subtle warm highlights -->
+<g fill="#fff0bf" opacity=".7"><circle cx="94" cy="645" r="5"/><circle cx="807" cy="650" r="5"/><circle cx="450" cy="120" r="5"/><circle cx="485" cy="212" r="4"/></g>
+</svg>
