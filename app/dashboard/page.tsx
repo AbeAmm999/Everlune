@@ -32,6 +32,7 @@ export default function DashboardPage() {
   const [officialPhotos, setOfficialPhotos] = useState<any[]>([]);
   const [photographerUrl, setPhotographerUrl] = useState("");
   const [photographerLinkId, setPhotographerLinkId] = useState("");
+  const [officialMusic, setOfficialMusic] = useState<Record<string, { path: string; name: string }>>({});
 
   async function loadEvents() {
     if (!supabase) return;
@@ -141,6 +142,8 @@ export default function DashboardPage() {
     const { data: linkData } = await supabase.from("official_gallery_links").select("id,expires_at")
       .eq("event_id", eventItem.id).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
     setPhotographerLinkId(linkData?.id || "");
+    const { data: musicData } = await supabase.from("official_gallery_settings").select("music_storage_path,music_file_name").eq("event_id", eventItem.id).maybeSingle();
+    setOfficialMusic(current => ({ ...current, [eventItem.id]: { path: musicData?.music_storage_path || "", name: musicData?.music_file_name || "" } }));
     const { data, error } = await supabase.from("official_gallery_photos")
       .select("id,event_id,storage_path,file_name,content_type,file_size,caption,sort_order,is_published,source")
       .eq("event_id", eventItem.id).order("sort_order").order("created_at");
@@ -178,6 +181,34 @@ export default function DashboardPage() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Official upload failed.");
     } finally { setWorkingId(""); }
+  }
+
+  async function uploadOfficialMusic(eventItem: EventItem, file: File | null) {
+    if (!supabase || !file) return;
+    if (!file.type.startsWith("audio/") || file.size > 50 * 1024 * 1024) { setMessage("Choose an audio file no larger than 50 MB."); return; }
+    setWorkingId(eventItem.id); setMessage("");
+    const path = eventItem.id + "/music-" + crypto.randomUUID() + "." + (file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "audio");
+    const { error: uploadError } = await supabase.storage.from("everlune-official-gallery").upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) { setMessage(uploadError.message); setWorkingId(""); return; }
+    const previous = officialMusic[eventItem.id]?.path;
+    const { error } = await supabase.from("official_gallery_settings").upsert({ event_id: eventItem.id, music_storage_path: path, music_file_name: file.name, updated_at: new Date().toISOString() });
+    if (error) { await supabase.storage.from("everlune-official-gallery").remove([path]); setMessage("Could not save soundtrack settings."); }
+    else {
+      if (previous) await supabase.storage.from("everlune-official-gallery").remove([previous]);
+      setOfficialMusic(current => ({ ...current, [eventItem.id]: { path, name: file.name } }));
+      setMessage("Wedding soundtrack uploaded. Visitors can press play and control volume.");
+    }
+    setWorkingId("");
+  }
+
+  async function removeOfficialMusic(eventItem: EventItem) {
+    if (!supabase || !officialMusic[eventItem.id]?.path || !window.confirm("Remove the official gallery soundtrack?")) return;
+    const path = officialMusic[eventItem.id].path;
+    const { error } = await supabase.from("official_gallery_settings").upsert({ event_id: eventItem.id, music_storage_path: null, music_file_name: null, updated_at: new Date().toISOString() });
+    if (error) { setMessage("Could not remove soundtrack."); return; }
+    await supabase.storage.from("everlune-official-gallery").remove([path]);
+    setOfficialMusic(current => ({ ...current, [eventItem.id]: { path: "", name: "" } }));
+    setMessage("Soundtrack removed.");
   }
 
   async function updateOfficial(photo: any, changes: Record<string, unknown>) {
@@ -360,6 +391,10 @@ export default function DashboardPage() {
                   <label className="officialUploadLabel">Upload official photos in bulk
                     <input type="file" multiple accept="image/*,.raw,.cr2,.cr3,.nef,.arw,.dng,.tif,.tiff,.heic,.heif" disabled={workingId === item.id} onChange={e => { void uploadOfficial(item, e.target.files); e.currentTarget.value = ""; }} />
                   </label>
+                  <label className="officialUploadLabel">Wedding background music (optional · MP3, WAV or other audio)
+                    <input type="file" accept="audio/*" disabled={workingId === item.id} onChange={e => { void uploadOfficialMusic(item, e.target.files?.[0] || null); e.currentTarget.value = ""; }} />
+                  </label>
+                  {officialMusic[item.id]?.name && <div className="photographerShare"><span>{officialMusic[item.id].name}</span><button type="button" onClick={() => removeOfficialMusic(item)}>Remove soundtrack</button></div>}
                   <div className="officialManagerActions">
                     <button type="button" onClick={() => createPhotographerLink(item)}>Create photographer upload link (7 days)</button>
                     {photographerLinkId && <button type="button" onClick={() => revokePhotographerLink(item)}>Revoke link</button>}
