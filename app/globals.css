@@ -208,3 +208,6 @@
 .ownerScreenTitle p{font-size:12px;color:#927477;margin:8px 0}
 .ownerScreenPage .officialGallery{min-height:75vh}
 @media(max-width:600px){.ownerScreenHeader{padding:14px 5%}}
+
+/* Homepage wedding photography crop */
+.memoryTile{background-size:cover;background-position:center;background-repeat:no-repeat}
