@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BUCKET = "everlune-guest-photos";
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const headers = {
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/aac"];
       if (!mediaType || !allowedTypes.includes(contentType)) return respond({ error: "This photo, video or audio format is not supported on this device." }, 415);
       const limit = mediaType === "video" ? MAX_VIDEO_BYTES : mediaType === "audio" ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES;
-      if (upload.size > limit) return respond({ error: mediaType === "video" ? "Please choose a video smaller than 50 MB." : "Please choose a file smaller than 8 MB." }, 413);
+      if (upload.size > limit) return respond({ error: mediaType === "video" ? "Please choose a video smaller than 50 MB." : mediaType === "image" ? "Please choose a photo smaller than 50 MB." : "Please choose an audio file smaller than 8 MB." }, 413);
       bytes = new Uint8Array(await upload.arrayBuffer());
       if (!validMedia(bytes, contentType)) return respond({ error: "The selected file could not be verified as valid media." }, 415);
     }
