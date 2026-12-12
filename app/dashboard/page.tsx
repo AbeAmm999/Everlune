@@ -138,6 +138,9 @@ export default function DashboardPage() {
     if (!supabase) return;
     if (officialEventId === eventItem.id) { setOfficialEventId(""); setOfficialPhotos([]); return; }
     setOfficialEventId(eventItem.id); setPhotographerUrl(""); setMessage("");
+    const { data: linkData } = await supabase.from("official_gallery_links").select("id,expires_at")
+      .eq("event_id", eventItem.id).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    setPhotographerLinkId(linkData?.id || "");
     const { data, error } = await supabase.from("official_gallery_photos")
       .select("id,event_id,storage_path,file_name,content_type,file_size,caption,sort_order,is_published,source")
       .eq("event_id", eventItem.id).order("sort_order").order("created_at");
@@ -169,7 +172,9 @@ export default function DashboardPage() {
         if (rowError) { await supabase.storage.from("everlune-official-gallery").remove([path]); throw rowError; }
       }
       setMessage("Original files uploaded. Publish selected photos when ready.");
-      await loadOfficial(eventItem);
+      const { data: refreshed } = await supabase.from("official_gallery_photos").select("id,event_id,storage_path,file_name,content_type,file_size,caption,sort_order,is_published,source").eq("event_id", eventItem.id).order("sort_order").order("created_at");
+      const refreshedRows = await Promise.all((refreshed || []).map(async photo => { const { data: signed } = await supabase!.storage.from("everlune-official-gallery").createSignedUrl(photo.storage_path, 300); return { ...photo, previewUrl: signed?.signedUrl || "" }; }));
+      setOfficialPhotos(refreshedRows);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Official upload failed.");
     } finally { setWorkingId(""); }
