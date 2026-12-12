@@ -20,7 +20,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
   const [photo, setPhoto] = useState<File | null>(null);
   const [recordingFile, setRecordingFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [recordingKind, setRecordingKind] = useState<"video" | "audio" | "">("");
+  const [recordingKind, setRecordingKind] = useState<"video" | "audio" | "audio-ready" | "">("");
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [status, setStatus] = useState("");
@@ -73,6 +73,12 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       const stream = await navigator.mediaDevices.getUserMedia(
         kind === "video" ? { video: { facingMode: "environment" }, audio: true } : { audio: true }
       );
+      if (kind === "audio") {
+        streamRef.current = stream;
+        setRecordingKind("audio-ready");
+        setStatus("Microphone ready. Press the red record button when you are ready.");
+        return;
+      }
       const candidates = kind === "video"
         ? ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
         : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -127,6 +133,58 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       streamRef.current = null;
       setCameraStream(null);
       setRecordingKind("");
+    }
+  }
+
+  function beginAudioRecording() {
+    const stream = streamRef.current;
+    if (!stream || typeof MediaRecorder === "undefined") return;
+    try {
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      chunksRef.current = [];
+      recordedBytesRef.current = 0;
+      limitReachedRef.current = false;
+      recorderRef.current = recorder;
+      setRecordingKind("audio");
+      setStatus("Recording audio. Recording stops automatically at 50 MB.");
+      recorder.ondataavailable = event => {
+        if (event.data.size <= 0 || limitReachedRef.current) return;
+        if (recordedBytesRef.current + event.data.size > MAX_RECORDING_BYTES) {
+          limitReachedRef.current = true;
+          setStatus("50 MB recording limit reached. Finishing your recording...");
+          if (recorder.state !== "inactive") recorder.stop();
+          return;
+        }
+        chunksRef.current.push(event.data);
+        recordedBytesRef.current += event.data.size;
+        if (recordedBytesRef.current >= MAX_RECORDING_BYTES) {
+          limitReachedRef.current = true;
+          setStatus("50 MB recording limit reached. Finishing your recording...");
+          if (recorder.state !== "inactive") recorder.stop();
+        }
+      };
+      recorder.onstop = () => {
+        const contentType = (recorder.mimeType || "audio/webm").split(";")[0];
+        const blob = new Blob(chunksRef.current, { type: contentType });
+        if (blob.size > 0) {
+          const extension = contentType === "audio/mp4" ? "m4a" : contentType === "audio/ogg" ? "ogg" : "webm";
+          setRecordingFile(new File([blob], "everlune-audio-" + Date.now() + "." + extension, { type: contentType }));
+          setPhoto(null);
+          setStatus(limitReachedRef.current ? "50 MB limit reached. Your recording is ready. Preview it before submitting." : "Recording ready. Preview it before submitting.");
+        } else setStatus("No recording was captured. Please try again.");
+        stream.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        setRecordingKind("");
+      };
+      recorder.start(500);
+    } catch {
+      stream.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      setRecordingKind("");
+      setStatus("Could not start audio recording. Please try again.");
     }
   }
 
@@ -186,7 +244,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
             <label>Your message<textarea maxLength={2000} rows={5} value={message} onChange={e => setMessage(e.target.value)} placeholder="Write your wishes here... (optional when attaching media)" required={!photo && !recordingFile} /></label>
             <div className="guestMediaActions">
               <label className="mediaActionButton">📸 Take a photo<input id="guest-photo" className="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e => { setPhoto(e.target.files?.[0] || null); setRecordingFile(null); }} /></label>
-              {recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop recording</button> : <>
+              {recordingKind === "audio-ready" ? <><button type="button" className="mediaActionButton recordingActive" onClick={beginAudioRecording}>🔴 Start recording</button><button type="button" className="mediaActionButton" onClick={() => { streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null; setRecordingKind(""); setStatus(""); }}>Cancel</button></> : recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop recording</button> : <>
                 <label className="mediaActionButton">🎥 Open camera<input id="guest-video" className="mediaFileInput" type="file" accept="video/*" capture="environment" disabled={sending} onChange={e => { const file = e.target.files?.[0] || null; setRecordingFile(file); setPhoto(null); setStatus(file ? "Video ready. Preview it before submitting." : ""); }} /></label>
                 <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("audio")}>🎙️ Record audio</button>
               </>}
@@ -196,12 +254,12 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
               <video ref={cameraPreviewRef} autoPlay muted playsInline />
               <span className="liveRecordingLabel">● Recording in progress</span>
             </div>}
-            {recordingKind === "audio" && <div className="guestMediaPreview liveAudioPreview" role="status" aria-live="polite">
+            {(recordingKind === "audio" || recordingKind === "audio-ready") && <div className="guestMediaPreview liveAudioPreview" role="status" aria-live="polite">
               <div className="liveAudioMic" aria-hidden="true">🎙</div>
-              <p>Live audio recording</p>
+              <p>{recordingKind === "audio-ready" ? "Microphone ready" : "Live audio recording"}</p>
               <div className="audioWaveform" aria-hidden="true">{Array.from({ length: 24 }, (_, index) => <span key={index} />)}</div>
-              <span className="liveRecordingLabel">● Microphone is recording</span>
-              <small>Speak clearly. Tap “Stop recording” when finished.</small>
+              <span className="liveRecordingLabel">{recordingKind === "audio-ready" ? "● Ready to record" : "● Microphone is recording"}</span>
+              <small>{recordingKind === "audio-ready" ? "Press Start recording when you are ready." : "Speak clearly. Tap “Stop recording” when finished."}</small>
             </div>}
             {(photo || recordingFile) && previewUrl && <div className="guestMediaPreview">
               <p>{photo ? "Photo preview" : "Recording preview"}</p>
