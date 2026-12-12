@@ -7,7 +7,7 @@ import { supabase } from "../../lib/supabase";
 
 type EventItem = {
   id: string; title: string; slug: string; event_date: string | null;
-  venue: string | null; recipient_email: string | null; is_published: boolean;
+  venue: string | null; recipient_email: string | null; is_published: boolean; archived_at: string | null;
 };
 type Entry = { id: string; event_id: string; guest_name: string; message: string; created_at: string; moderation_status: string };
 type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; media_type: "image" | "video" | "audio" | "file"; content_type: string | null; file_size: number | null; file_name?: string | null; previewUrl?: string };
@@ -15,6 +15,7 @@ type Photo = { id: string; event_id: string; storage_path: string; caption: stri
 export default function DashboardPage() {
   const router = useRouter();
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [venue, setVenue] = useState("");
@@ -31,7 +32,7 @@ export default function DashboardPage() {
   async function loadEvents() {
     if (!supabase) return;
     const { data, error } = await supabase.from("events")
-      .select("id,title,slug,event_date,venue,recipient_email,is_published")
+      .select("id,title,slug,event_date,venue,recipient_email,is_published,archived_at")
       .order("created_at", { ascending: false });
     if (error) setMessage(error.message);
     else setEvents((data || []) as EventItem[]);
@@ -45,8 +46,9 @@ export default function DashboardPage() {
       if (!data.session) router.replace("/login");
       else { setReady(true); loadEvents(); }
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) router.replace("/login");
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      // INITIAL_SESSION may be null while Supabase restores saved browser storage.
+      if (event === "SIGNED_OUT" && !session) router.replace("/login");
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [router]);
@@ -128,6 +130,34 @@ export default function DashboardPage() {
   }
 
 
+  async function archiveEvent(eventItem: EventItem) {
+    if (!supabase) return;
+    const confirmed = window.confirm("Archive this event? It will be hidden from active events, but the event and guest submissions will not be deleted. You can restore it later.");
+    if (!confirmed) return;
+    setWorkingId(eventItem.id); setMessage("");
+    const archivedAt = new Date().toISOString();
+    const { error } = await supabase.from("events").update({ archived_at: archivedAt, is_published: false }).eq("id", eventItem.id);
+    if (error) setMessage("Could not archive this event. Please try again.");
+    else {
+      setEvents(current => current.map(item => item.id === eventItem.id ? { ...item, archived_at: archivedAt, is_published: false } : item));
+      if (reviewingId === eventItem.id) { setReviewingId(""); setEntries([]); setPhotos([]); }
+      setMessage("Event archived. Guest submissions are retained.");
+    }
+    setWorkingId("");
+  }
+
+  async function restoreEvent(eventItem: EventItem) {
+    if (!supabase) return;
+    setWorkingId(eventItem.id); setMessage("");
+    const { error } = await supabase.from("events").update({ archived_at: null }).eq("id", eventItem.id);
+    if (error) setMessage("Could not restore this event. Please try again.");
+    else {
+      setEvents(current => current.map(item => item.id === eventItem.id ? { ...item, archived_at: null } : item));
+      setMessage("Event restored.");
+    }
+    setWorkingId("");
+  }
+
   async function togglePublish(eventItem: EventItem) {
     if (!supabase) return;
     setWorkingId(eventItem.id); setMessage("");
@@ -171,25 +201,35 @@ export default function DashboardPage() {
           </form>
         </section>
         <section className="eventListSection">
-          <h2>Your events</h2>
-          {events.length === 0 ? <p className="dashboardEmpty">No events yet. Create your first event above.</p> : events.map(item => (
+          <div className="eventCardTop">
+            <h2>{showArchived ? "Archived events" : "Your events"}</h2>
+            <button type="button" className="reviewToggle" onClick={() => setShowArchived(value => !value)}>
+              {showArchived ? "Show active events" : "View archived events"}
+            </button>
+          </div>
+          {events.filter(item => showArchived ? !!item.archived_at : !item.archived_at).length === 0
+            ? <p className="dashboardEmpty">{showArchived ? "No archived events." : "No events yet. Create your first event above."}</p>
+            : events.filter(item => showArchived ? !!item.archived_at : !item.archived_at).map(item => (
             <article className="eventCard" key={item.id}>
               <div className="eventCardTop">
                 <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
                 <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
               </div>
               <div className="publishRow">
-                <button className="publishButton" disabled={workingId === item.id} onClick={() => togglePublish(item)}>
+                {!item.archived_at && <button className="publishButton" disabled={workingId === item.id} onClick={() => togglePublish(item)}>
                   {item.is_published ? "Unpublish event" : "Publish guestbook"}
-                </button>
+                </button>}
+                {item.archived_at
+                  ? <button className="publishButton" disabled={workingId === item.id} onClick={() => restoreEvent(item)}>Restore event</button>
+                  : <button className="publishButton" disabled={workingId === item.id} onClick={() => archiveEvent(item)}>Archive event</button>}
                 {item.is_published && <div className="guestLinkRow">
                   <a href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook</a>
                   <button type="button" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy guestbook link</button>
                 </div>}
               </div>
-              <button className="reviewToggle" onClick={() => loadReview(item)}>
+              {!item.archived_at && <button className="reviewToggle" onClick={() => loadReview(item)}>
                 {reviewingId === item.id ? "Close moderation" : "Review guest submissions"}
-              </button>
+              </button>}
               {reviewingId === item.id && (
                 <section className="moderationPanel">
                   {reviewBusy ? <p>Loading submissions...</p> : <>
@@ -221,13 +261,13 @@ export default function DashboardPage() {
                   </>}
                 </section>
               )}
-              <label className="recipientLabel">Email address to receive the ZIP collection
+              {!item.archived_at && <><label className="recipientLabel">Email address to receive the ZIP collection
                 <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
               </label>
               <button className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
                 {workingId === item.id ? "Preparing ZIP and sending..." : "Create ZIP & email collection"}
               </button>
-              <p className="exportHint">Includes published guest messages, photos, videos and audio recordings.</p>
+              <p className="exportHint">Includes approved guest messages, photos, videos and audio recordings.</p></>}
             </article>
           ))}
         </section>
