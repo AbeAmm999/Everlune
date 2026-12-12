@@ -28,6 +28,8 @@ export default function DashboardPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewTab, setReviewTab] = useState<"all" | "messages" | "media">("all");
+  const [moderationFilter, setModerationFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [officialEventId, setOfficialEventId] = useState("");
   const [officialPhotos, setOfficialPhotos] = useState<any[]>([]);
   const [photographerUrl, setPhotographerUrl] = useState("");
@@ -79,7 +81,7 @@ export default function DashboardPage() {
   async function loadReview(eventItem: EventItem) {
     if (!supabase) return;
     if (reviewingId === eventItem.id) { setReviewingId(""); setEntries([]); setPhotos([]); return; }
-    setReviewingId(eventItem.id); setReviewBusy(true); setMessage("");
+    setReviewingId(eventItem.id); setReviewBusy(true); setReviewTab("all"); setModerationFilter("all"); setMessage("");
     const [{ data: entryData, error: entryError }, { data: photoData, error: photoError }] = await Promise.all([
       supabase.from("guestbook_entries").select("id,event_id,guest_name,message,created_at,moderation_status")
         .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
@@ -395,33 +397,52 @@ export default function DashboardPage() {
               {!item.archived_at && <details className="dashboardDisclosure" open={reviewingId === item.id}>
                 <summary onClick={e => { e.preventDefault(); void loadReview(item); }}>Review guest submissions <span>Manage guest messages and uploads</span></summary>
               {reviewingId === item.id && (
-                <section className="moderationPanel">
-                  {reviewBusy ? <p>Loading submissions...</p> : <>
-                    <h4>Guest messages</h4>
-                    {entries.length === 0 ? <p className="moderationEmpty">No messages submitted yet.</p> : entries.map(entry => (
-                      <article className="moderationItem" key={entry.id}>
-                        <div className="moderationItemTop"><strong>{entry.guest_name}</strong><span className={`moderationStatus ${entry.moderation_status}`}>{entry.moderation_status}</span></div>
-                        <p>{entry.message}</p>
-                        {entry.moderation_status === "pending" && <div className="moderationActions">
-                          <button onClick={() => setEntryStatus(entry, "approved")}>Approve</button>
-                          <button onClick={() => setEntryStatus(entry, "rejected")}>Reject</button>
-                        </div>}
-                        {entry.moderation_status === "approved" && <div className="moderationActions"><button onClick={() => setEntryStatus(entry, "rejected")}>Remove from guestbook</button></div>}
-                      </article>
-                    ))}
-                    <h4>Guest photos, videos, audio & files</h4>
-                    {photos.length === 0 ? <p className="moderationEmpty">No photos submitted yet.</p> : <div className="moderationPhotoGrid">{photos.map(photo => (
-                      <article className="moderationItem" key={photo.id}>
-                        {photo.previewUrl ? (photo.media_type === "video" ? <video className="moderationPhoto" src={photo.previewUrl} controls playsInline /> : photo.media_type === "audio" ? <audio className="moderationAudio" src={photo.previewUrl} controls /> : photo.media_type === "file" ? <a className="moderationFile" href={photo.previewUrl} target="_blank" rel="noreferrer" download={photo.file_name || true}>📄 {photo.file_name || photo.caption || "Open attached file"}</a> : <img className="moderationPhoto" src={photo.previewUrl} alt="Guest submission" />) : <p className="moderationEmpty">Preview unavailable</p>}
-                        {photo.caption && <p>{photo.caption}</p>}
-                        <span className={`moderationStatus ${photo.moderation_status}`}>{photo.moderation_status}</span>
-                        {photo.moderation_status === "pending" && <div className="moderationActions">
-                          <button onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>
-                          <button onClick={() => setPhotoStatus(photo, "rejected")}>Reject</button>
-                        </div>}
-                        {photo.moderation_status === "approved" && <div className="moderationActions"><button onClick={() => setPhotoStatus(photo, "rejected")}>Remove from guestbook</button></div>}
-                      </article>
-                    ))}</div>}
+                <section className="moderationPanel proModerationPanel">
+                  {reviewBusy ? <p className="moderationEmpty">Loading guestbook submissions...</p> : <>
+                    <div className="moderationOverview">
+                      <div><span className="dashboardSectionEyebrow">GUESTBOOK INBOX</span><h4>Guest submissions</h4><p>Review everything guests have shared in one place.</p></div>
+                      <div className="moderationCounts">
+                        <span><strong>{entries.length + photos.length}</strong><small>Total</small></span>
+                        <span><strong>{entries.filter(x => x.moderation_status === "pending").length + photos.filter(x => x.moderation_status === "pending").length}</strong><small>Pending</small></span>
+                        <span><strong>{entries.filter(x => x.moderation_status === "approved").length + photos.filter(x => x.moderation_status === "approved").length}</strong><small>Approved</small></span>
+                      </div>
+                    </div>
+                    <div className="moderationTabs" role="tablist" aria-label="Submission type">
+                      <button type="button" className={reviewTab === "all" ? "active" : ""} onClick={() => setReviewTab("all")}>All <span>{entries.length + photos.length}</span></button>
+                      <button type="button" className={reviewTab === "messages" ? "active" : ""} onClick={() => setReviewTab("messages")}>Wishes <span>{entries.length}</span></button>
+                      <button type="button" className={reviewTab === "media" ? "active" : ""} onClick={() => setReviewTab("media")}>Photos & media <span>{photos.length}</span></button>
+                    </div>
+                    <div className="moderationFilters" aria-label="Filter submissions">
+                      {(["all","pending","approved","rejected"] as const).map(filter => <button type="button" key={filter} className={moderationFilter === filter ? "active" : ""} onClick={() => setModerationFilter(filter)}>{filter === "all" ? "Everything" : filter[0].toUpperCase() + filter.slice(1)}</button>)}
+                    </div>
+                    {(reviewTab === "all" || reviewTab === "messages") && <section className="moderationGroup">
+                      <div className="moderationGroupHeading"><h4>Guest wishes</h4><span>{entries.length} {entries.length === 1 ? "message" : "messages"}</span></div>
+                      {entries.filter(entry => moderationFilter === "all" || entry.moderation_status === moderationFilter).length === 0 ? <p className="moderationEmpty">No wishes in this filter.</p> : entries.filter(entry => moderationFilter === "all" || entry.moderation_status === moderationFilter).map(entry => (
+                        <article className="moderationItem proModerationItem" key={entry.id}>
+                          <div className="moderationItemTop"><strong>{entry.guest_name}</strong><span className={`moderationStatus ${entry.moderation_status}`}>{entry.moderation_status}</span></div>
+                          <p>{entry.message}</p>
+                          <small className="moderationDate">{new Date(entry.created_at).toLocaleString()}</small>
+                          <div className="moderationActions">
+                            {entry.moderation_status !== "approved" && <button type="button" onClick={() => setEntryStatus(entry, "approved")}>Approve</button>}
+                            {entry.moderation_status !== "rejected" && <button type="button" className="moderationSecondaryAction" onClick={() => setEntryStatus(entry, "rejected")}>{entry.moderation_status === "approved" ? "Hide from guestbook" : "Reject"}</button>}
+                          </div>
+                        </article>
+                      ))}
+                    </section>}
+                    {(reviewTab === "all" || reviewTab === "media") && <section className="moderationGroup">
+                      <div className="moderationGroupHeading"><h4>Guest photos & media</h4><span>{photos.length} {photos.length === 1 ? "upload" : "uploads"}</span></div>
+                      {photos.filter(photo => moderationFilter === "all" || photo.moderation_status === moderationFilter).length === 0 ? <p className="moderationEmpty">No media in this filter.</p> : <div className="moderationPhotoGrid">{photos.filter(photo => moderationFilter === "all" || photo.moderation_status === moderationFilter).map(photo => (
+                        <article className="moderationItem proMediaItem" key={photo.id}>
+                          {photo.previewUrl ? (photo.media_type === "video" ? <video className="moderationPhoto" src={photo.previewUrl} controls playsInline /> : photo.media_type === "audio" ? <audio className="moderationAudio" src={photo.previewUrl} controls /> : photo.media_type === "file" ? <a className="moderationFile" href={photo.previewUrl} target="_blank" rel="noreferrer" download={photo.file_name || true}>Open attached file · {photo.file_name || photo.caption || "Download"}</a> : <img className="moderationPhoto" src={photo.previewUrl} alt={photo.caption || "Guest submission"} />) : <p className="moderationEmpty">Preview unavailable</p>}
+                          <div className="moderationItemTop"><strong>{photo.caption || photo.file_name || "Guest upload"}</strong><span className={`moderationStatus ${photo.moderation_status}`}>{photo.moderation_status}</span></div>
+                          <small className="moderationDate">{new Date(photo.created_at).toLocaleString()}</small>
+                          <div className="moderationActions">
+                            {photo.moderation_status !== "approved" && <button type="button" onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>}
+                            {photo.moderation_status !== "rejected" && <button type="button" className="moderationSecondaryAction" onClick={() => setPhotoStatus(photo, "rejected")}>{photo.moderation_status === "approved" ? "Hide from guestbook" : "Reject"}</button>}
+                          </div>
+                        </article>
+                      ))}</div>}
+                    </section>}
                   </>}
                 </section>
               )}
