@@ -38,7 +38,7 @@ export default function LoginPage() {
       if (!active || !data.session?.user) return;
 
       const confirmedAt = data.session.user.email_confirmed_at;
-      const confirmationMarker = params.get("confirmed") === "1" || hash.get("type") === "signup" || Boolean(confirmedAt);
+      const confirmationMarker = params.get("confirmed") === "1" || params.get("type") === "signup" || hash.get("type") === "signup";
       if (confirmationMarker) {
         setMode("login");
         setMessageType("success");
@@ -50,7 +50,7 @@ export default function LoginPage() {
     void showConfirmationResult();
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active || !session?.user) return;
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") {
+      if ((event === "SIGNED_IN" || event === "USER_UPDATED") && (new URLSearchParams(window.location.search).get("confirmed") === "1" || new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "signup")) {
         setMode("login");
         setMessageType("success");
         setMessage("Email confirmed successfully. Your Everlune account is ready. Please log in.");
