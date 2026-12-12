@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const [{ data: entries, error: entriesError }, { data: photos, error: photosError }] = await Promise.all([
       supabase.from("guestbook_entries").select("guest_name,message,created_at")
         .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
-      supabase.from("guest_photos").select("storage_path,caption,created_at,media_type,content_type,file_size")
+      supabase.from("guest_photos").select("storage_path,caption,created_at,media_type,content_type,file_size,file_name")
         .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
     ]);
     if (entriesError || photosError) return NextResponse.json({ error: "Could not collect the approved memories." }, { status: 400 });
