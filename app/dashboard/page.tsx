@@ -10,7 +10,7 @@ type EventItem = {
   venue: string | null; recipient_email: string | null; is_published: boolean;
 };
 type Entry = { id: string; event_id: string; guest_name: string; message: string; created_at: string; moderation_status: string };
-type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; previewUrl?: string };
+type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; media_type: "image" | "video" | "audio"; content_type: string | null; file_size: number | null; previewUrl?: string };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -75,7 +75,7 @@ export default function DashboardPage() {
     const [{ data: entryData, error: entryError }, { data: photoData, error: photoError }] = await Promise.all([
       supabase.from("guestbook_entries").select("id,event_id,guest_name,message,created_at,moderation_status")
         .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
-      supabase.from("guest_photos").select("id,event_id,storage_path,caption,created_at,moderation_status")
+      supabase.from("guest_photos").select("id,event_id,storage_path,caption,created_at,moderation_status,media_type,content_type,file_size")
         .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
     ]);
     if (entryError || photoError) setMessage("Could not load submissions. Please try again.");
@@ -202,18 +202,20 @@ export default function DashboardPage() {
                           <button onClick={() => setEntryStatus(entry, "approved")}>Approve</button>
                           <button onClick={() => setEntryStatus(entry, "rejected")}>Reject</button>
                         </div>}
+                        {entry.moderation_status === "approved" && <div className="moderationActions"><button onClick={() => setEntryStatus(entry, "rejected")}>Remove from guestbook</button></div>}
                       </article>
                     ))}
-                    <h4>Guest photos</h4>
+                    <h4>Guest photos, videos & audio</h4>
                     {photos.length === 0 ? <p className="moderationEmpty">No photos submitted yet.</p> : <div className="moderationPhotoGrid">{photos.map(photo => (
                       <article className="moderationItem" key={photo.id}>
-                        {photo.previewUrl ? <img className="moderationPhoto" src={photo.previewUrl} alt="Guest submission" /> : <p className="moderationEmpty">Preview unavailable</p>}
+                        {photo.previewUrl ? (photo.media_type === "video" ? <video className="moderationPhoto" src={photo.previewUrl} controls playsInline /> : photo.media_type === "audio" ? <audio className="moderationAudio" src={photo.previewUrl} controls /> : <img className="moderationPhoto" src={photo.previewUrl} alt="Guest submission" />) : <p className="moderationEmpty">Preview unavailable</p>}
                         {photo.caption && <p>{photo.caption}</p>}
                         <span className={`moderationStatus ${photo.moderation_status}`}>{photo.moderation_status}</span>
                         {photo.moderation_status === "pending" && <div className="moderationActions">
                           <button onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>
                           <button onClick={() => setPhotoStatus(photo, "rejected")}>Reject</button>
                         </div>}
+                        {photo.moderation_status === "approved" && <div className="moderationActions"><button onClick={() => setPhotoStatus(photo, "rejected")}>Remove from guestbook</button></div>}
                       </article>
                     ))}</div>}
                   </>}
@@ -225,7 +227,7 @@ export default function DashboardPage() {
               <button className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
                 {workingId === item.id ? "Preparing ZIP and sending..." : "Create ZIP & email collection"}
               </button>
-              <p className="exportHint">Includes approved guest messages and available approved photos.</p>
+              <p className="exportHint">Includes published guest messages, photos, videos and audio recordings.</p>
             </article>
           ))}
         </section>
