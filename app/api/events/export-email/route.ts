@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const [{ data: entries, error: entriesError }, { data: photos, error: photosError }] = await Promise.all([
       supabase.from("guestbook_entries").select("guest_name,message,created_at")
         .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
-      supabase.from("guest_photos").select("storage_path,caption,created_at")
+      supabase.from("guest_photos").select("storage_path,caption,created_at,media_type,content_type,file_size")
         .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
     ]);
     if (entriesError || photosError) return NextResponse.json({ error: "Could not collect the approved memories." }, { status: 400 });
@@ -79,24 +79,33 @@ export async function POST(request: NextRequest) {
       `Date: ${event.event_date || "Not set"}`,
       `Venue: ${event.venue || "Not set"}`,
       `Approved guest messages: ${(entries || []).length}`,
-      `Approved photos: ${(photos || []).length}`,
-      "Only approved guestbook content is included in this collection.",
+      `Approved photos: ${(photos || []).filter((item: any) => (item.media_type || "image") === "image").length}`,
+      `Approved videos: ${(photos || []).filter((item: any) => item.media_type === "video").length}`,
+      `Approved audio recordings: ${(photos || []).filter((item: any) => item.media_type === "audio").length}`,
+      "Only published guestbook content is included in this collection.",
     ].join("\n"));
 
-    const photoFolder = folder.folder("photos")!;
-    let totalPhotoBytes = 0;
-    for (let index = 0; index < (photos || []).length; index++) {
-      const photo = photos![index] as any;
-      const { data: file, error } = await supabase.storage.from(BUCKET).download(photo.storage_path);
+    const mediaFolders = {
+      image: folder.folder("photos")!,
+      video: folder.folder("videos")!,
+      audio: folder.folder("audio")!,
+    };
+    let totalMediaBytes = 0;
+    const mediaCounts = { image: 0, video: 0, audio: 0 };
+    for (const item of (photos || []) as any[]) {
+      const { data: file, error } = await supabase.storage.from(BUCKET).download(item.storage_path);
       if (error || !file) continue;
       const bytes = await file.arrayBuffer();
-      totalPhotoBytes += bytes.byteLength;
-      if (totalPhotoBytes > MAX_ZIP_BYTES) {
-        return NextResponse.json({ error: "This collection is too large to email as one ZIP. Please reduce the number or size of photos and try again." }, { status: 413 });
+      totalMediaBytes += bytes.byteLength;
+      if (totalMediaBytes > MAX_ZIP_BYTES) {
+        return NextResponse.json({ error: "This collection is too large to email as one ZIP. Please reduce the number or size of recordings and photos and try again." }, { status: 413 });
       }
-      const extension = photo.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "jpg";
-      photoFolder.file(`photo-${String(index + 1).padStart(3, "0")}.${extension}`, bytes);
-      if (photo.caption) photoFolder.file(`photo-${String(index + 1).padStart(3, "0")}-caption.txt`, photo.caption);
+      const mediaType = item.media_type === "video" || item.media_type === "audio" ? item.media_type : "image";
+      mediaCounts[mediaType] += 1;
+      const extension = item.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
+      const filenameBase = `${mediaType}-${String(mediaCounts[mediaType]).padStart(3, "0")}`;
+      mediaFolders[mediaType].file(`${filenameBase}.${extension}`, bytes);
+      if (item.caption) mediaFolders[mediaType].file(`${filenameBase}-caption.txt`, item.caption);
     }
 
     const archive = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
@@ -111,7 +120,7 @@ export async function POST(request: NextRequest) {
         from: fromEmail,
         to: [recipientEmail],
         subject: `Your Everlune memories — ${eventName}`,
-        html: `<div style="font-family:Arial,sans-serif;color:#754c50;line-height:1.7"><h2>Your memories are ready.</h2><p>Attached is the Everlune ZIP collection for <strong>${eventName.replace(/[<>&"]/g, "")}</strong>, including approved guest messages and available approved photos.</p><p>Thank you for letting Everlune be part of your special day.</p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;color:#754c50;line-height:1.7"><h2>Your memories are ready.</h2><p>Attached is the Everlune ZIP collection for <strong>${eventName.replace(/[<>&"]/g, "")}</strong>, including published guest messages, photos, videos and audio recordings.</p><p>Thank you for letting Everlune be part of your special day.</p></div>`,
         attachments: [{ filename, content: archive.toString("base64") }],
       }),
     });
@@ -126,7 +135,9 @@ export async function POST(request: NextRequest) {
       message: `The ZIP collection has been emailed to ${recipientEmail}.`,
       recipientEmail,
       guestMessages: (entries || []).length,
-      photos: (photos || []).length,
+      photos: mediaCounts.image,
+      videos: mediaCounts.video,
+      audio: mediaCounts.audio,
       filename,
     });
   } catch (error) {
