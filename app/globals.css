@@ -217,3 +217,36 @@
 
 /* Keep the Made of Moments artwork square and fully framed. */
 .photo-small{height:auto;aspect-ratio:1/1;background-position:center;background-size:cover;}
+
+/* Dashboard event controls: clear separation between publishing and photo delivery */
+.publishPanel,.zipPanel{margin:18px 0 22px;padding:20px;background:#fff;border:1px solid #eadbd6;border-radius:8px;box-shadow:0 8px 24px #65464a0a}
+.dashboardSectionHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+.dashboardSectionHeading h4{margin:5px 0 6px;font:22px Georgia,serif;color:var(--wood)}
+.dashboardSectionHeading p{margin:0;color:var(--muted);font-size:12px;line-height:1.65}
+.dashboardSectionEyebrow{font-size:9px;letter-spacing:1.7px;font-weight:700;color:#a17c79}
+.eventStatus{display:inline-flex;align-items:center;white-space:nowrap;border-radius:20px;padding:7px 11px}
+.eventStatus.isPublished{background:#eaf1e9;color:#4d7050}
+.eventStatus.isDraft{background:#f8edeb;color:#96766f}
+.publishActions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
+.publishButton{min-height:42px;padding:11px 16px;border:1px solid #d9c0b8;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;transition:background .18s,border-color .18s}
+.publishButton:disabled{opacity:.55;cursor:wait}
+.publishButtonPrimary{background:var(--wood);border-color:var(--wood);color:#fff}
+.publishButtonPrimary:hover{background:#5f3d41}
+.publishButtonSecondary{background:#fff;color:var(--wood)}
+.publishButtonSecondary:hover,.publishButtonQuiet:hover{background:#fbf4f1}
+.publishButtonQuiet{background:#fbf8f6;color:#80696b;border-color:#eadbd6}
+.guestLinkPanel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding:15px;background:#f8f3f0;border:1px solid #efe3de;border-radius:5px}
+.guestLinkPanel>div:first-child{display:grid;gap:5px}
+.guestLinkPanel strong{font:16px Georgia,serif;color:var(--wood)}
+.guestLinkPanel span{font-size:11px;color:var(--muted)}
+.guestLinkActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.guestOpenLink,.guestCopyButton{min-height:38px;padding:10px 13px;border-radius:4px;font-size:11px;font-weight:600}
+.guestOpenLink{display:inline-flex;align-items:center;background:var(--wood);color:white}
+.guestCopyButton{border:1px solid #d9c0b8;background:#fff;color:var(--wood);cursor:pointer}
+.zipPanel{background:linear-gradient(145deg,#fffdfc,#fbf5f2)}
+.zipIcon{display:grid;place-items:center;min-width:42px;height:42px;border-radius:8px;background:#f1e2dc;color:var(--wood);font-size:11px;font-weight:700;letter-spacing:.7px}
+.zipPanel .recipientLabel{margin:16px 0 12px}
+.zipPanel .recipientLabel input{min-height:46px;border-radius:4px}
+.zipPanel .exportButton{min-height:46px;width:100%;border-radius:4px;font-size:12px;font-weight:600}
+.zipPanel .exportHint{margin-top:12px;line-height:1.7}
+@media(max-width:560px){.publishPanel,.zipPanel{padding:17px;margin:15px 0 18px}.dashboardSectionHeading h4{font-size:20px}.guestLinkPanel{align-items:flex-start}.guestLinkActions{width:100%}.guestOpenLink,.guestCopyButton{flex:1;justify-content:center;text-align:center}.publishActions .publishButton{flex:1}.eventCard{border-radius:8px}}

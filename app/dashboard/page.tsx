@@ -372,18 +372,27 @@ export default function DashboardPage() {
                 <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
                 <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
               </div>
-              <div className="publishRow">
-                {!item.archived_at && <button className="publishButton" disabled={workingId === item.id} onClick={() => togglePublish(item)}>
-                  {item.is_published ? "Unpublish event" : "Publish guestbook"}
-                </button>}
-                {item.archived_at
-                  ? <button className="publishButton" disabled={workingId === item.id} onClick={() => restoreEvent(item)}>Restore event</button>
-                  : <button className="publishButton" disabled={workingId === item.id} onClick={() => archiveEvent(item)}>Archive event</button>}
-                {item.is_published && <div className="guestLinkRow">
-                  <a href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook</a>
-                  <button type="button" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy guestbook link</button>
+              <section className="publishPanel">
+                <div className="dashboardSectionHeading">
+                  <div><span className="dashboardSectionEyebrow">GUESTBOOK VISIBILITY</span><h4>Publish &amp; guestbook</h4><p>Control when guests can access this event.</p></div>
+                  <span className={`eventStatus ${item.is_published ? "isPublished" : "isDraft"}`}>{item.is_published ? "Published" : "Draft"}</span>
+                </div>
+                <div className="publishActions">
+                  {!item.archived_at && <button type="button" className={`publishButton ${item.is_published ? "publishButtonSecondary" : "publishButtonPrimary"}`} disabled={workingId === item.id} onClick={() => togglePublish(item)}>
+                    {workingId === item.id ? "Updating..." : item.is_published ? "Unpublish event" : "Publish guestbook"}
+                  </button>}
+                  {item.archived_at
+                    ? <button type="button" className="publishButton publishButtonSecondary" disabled={workingId === item.id} onClick={() => restoreEvent(item)}>Restore event</button>
+                    : <button type="button" className="publishButton publishButtonQuiet" disabled={workingId === item.id} onClick={() => archiveEvent(item)}>Archive event</button>}
+                </div>
+                {item.is_published && <div className="guestLinkPanel">
+                  <div><strong>Guestbook is live</strong><span>Share this link with your guests.</span></div>
+                  <div className="guestLinkActions">
+                    <a className="guestOpenLink" href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook ↗</a>
+                    <button type="button" className="guestCopyButton" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy link</button>
+                  </div>
                 </div>}
-              </div>
+              </section>
               {!item.archived_at && <button className="reviewToggle" onClick={() => loadReview(item)}>
                 {reviewingId === item.id ? "Close moderation" : "Review guest submissions"}
               </button>}
@@ -457,13 +466,19 @@ export default function DashboardPage() {
                   </article>)}
                 </>}
               </section>}
-              {!item.archived_at && <><label className="recipientLabel">Email address to receive the ZIP collection
-                <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
-              </label>
-              <button className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
-                {workingId === item.id ? "Preparing ZIP and sending..." : "Create ZIP & email collection"}
-              </button>
-              <p className="exportHint">Includes approved guest messages, photos, videos and audio recordings.</p></>}
+              {!item.archived_at && <section className="zipPanel">
+                <div className="dashboardSectionHeading">
+                  <div><span className="dashboardSectionEyebrow">PHOTO DELIVERY</span><h4>Send photo ZIP</h4><p>Create a ZIP containing approved guest photos only, then email it to the couple.</p></div>
+                  <span className="zipIcon" aria-hidden="true">ZIP</span>
+                </div>
+                <label className="recipientLabel">Recipient email address
+                  <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
+                </label>
+                <button type="button" className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
+                  {workingId === item.id ? "Preparing photo ZIP..." : "Create photo ZIP & email"}
+                </button>
+                <p className="exportHint">Only approved image files are included. Publishing or unpublishing the guestbook is a separate action and is not changed by this.</p>
+              </section>}
             </article>
           ))}
         </section>

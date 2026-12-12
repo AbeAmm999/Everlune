@@ -57,58 +57,32 @@ export async function POST(request: NextRequest) {
       .eq("owner_id", authData.user.id);
     if (saveError) return NextResponse.json({ error: "Could not save the recipient email." }, { status: 400 });
 
-    const [{ data: entries, error: entriesError }, { data: photos, error: photosError }] = await Promise.all([
-      supabase.from("guestbook_entries").select("guest_name,message,created_at")
-        .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
-      supabase.from("guest_photos").select("storage_path,caption,created_at,media_type,content_type,file_size,file_name")
-        .eq("event_id", eventId).eq("moderation_status", "approved").order("created_at", { ascending: true }),
-    ]);
-    if (entriesError || photosError) return NextResponse.json({ error: "Could not collect the approved memories." }, { status: 400 });
+    const { data: photos, error: photosError } = await supabase.from("guest_photos")
+      .select("storage_path,created_at,media_type")
+      .eq("event_id", eventId).eq("moderation_status", "approved").eq("media_type", "image")
+      .order("created_at", { ascending: true });
+    if (photosError) return NextResponse.json({ error: "Could not collect the approved guest photos." }, { status: 400 });
+    if (!photos?.length) return NextResponse.json({ error: "There are no approved guest photos to include yet." }, { status: 404 });
 
     const zip = new JSZip();
     const eventName = event.title || "Everlune Event";
     const folder = zip.folder(safeName(eventName))!;
-    const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
-    const csv = [
-      ["Guest name", "Message", "Date"].map(csvCell).join(","),
-      ...(entries || []).map((entry: any) => [entry.guest_name, entry.message, entry.created_at].map(csvCell).join(",")),
-    ].join("\r\n");
-    folder.file("guestbook-messages.csv", "\uFEFF" + csv);
-    folder.file("collection-info.txt", [
-      `Event: ${eventName}`,
-      `Date: ${event.event_date || "Not set"}`,
-      `Venue: ${event.venue || "Not set"}`,
-      `Approved guest messages: ${(entries || []).length}`,
-      `Approved photos: ${(photos || []).filter((item: any) => (item.media_type || "image") === "image").length}`,
-      `Approved videos: ${(photos || []).filter((item: any) => item.media_type === "video").length}`,
-      `Approved audio recordings: ${(photos || []).filter((item: any) => item.media_type === "audio").length}`,
-      `Approved files: ${(photos || []).filter((item: any) => item.media_type === "file").length}`,
-      "Only published guestbook content is included in this collection.",
-    ].join("\n"));
-
-    const mediaFolders = {
-      image: folder.folder("photos")!,
-      video: folder.folder("videos")!,
-      audio: folder.folder("audio")!,
-      file: folder.folder("files")!,
-    };
+    const photoFolder = folder.folder("photos")!;
     let totalMediaBytes = 0;
-    const mediaCounts = { image: 0, video: 0, audio: 0, file: 0 };
+    let photoCount = 0;
     for (const item of (photos || []) as any[]) {
       const { data: file, error } = await supabase.storage.from(BUCKET).download(item.storage_path);
       if (error || !file) continue;
       const bytes = await file.arrayBuffer();
       totalMediaBytes += bytes.byteLength;
       if (totalMediaBytes > MAX_ZIP_BYTES) {
-        return NextResponse.json({ error: "This collection is too large to email as one ZIP. Please reduce the number or size of recordings and photos and try again." }, { status: 413 });
+        return NextResponse.json({ error: "This photo collection is too large to email as one ZIP. Please reduce the number or size of photos and try again." }, { status: 413 });
       }
-      const mediaType: "image" | "video" | "audio" | "file" = item.media_type === "video" || item.media_type === "audio" || item.media_type === "file" ? item.media_type : "image";
-      mediaCounts[mediaType] += 1;
-      const extension = item.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
-      const filenameBase = mediaType === "file" ? `${String(mediaCounts.file).padStart(3, "0")}-${safeName(item.file_name || "attachment")}` : `${mediaType}-${String(mediaCounts[mediaType]).padStart(3, "0")}`;
-      mediaFolders[mediaType].file(`${filenameBase}.${extension}`, bytes);
-      if (item.caption) mediaFolders[mediaType].file(`${filenameBase}-caption.txt`, item.caption);
+      photoCount += 1;
+      const extension = item.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "jpg";
+      photoFolder.file(`photo-${String(photoCount).padStart(3, "0")}.${extension}`, bytes);
     }
+    if (!photoCount) return NextResponse.json({ error: "The approved guest photos could not be downloaded. Please try again." }, { status: 502 });
 
     const archive = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
     if (archive.byteLength > MAX_ZIP_BYTES) {
@@ -122,7 +96,7 @@ export async function POST(request: NextRequest) {
         from: fromEmail,
         to: [recipientEmail],
         subject: `Your Everlune memories — ${eventName}`,
-        html: `<div style="font-family:Arial,sans-serif;color:#754c50;line-height:1.7"><h2>Your memories are ready.</h2><p>Attached is the Everlune ZIP collection for <strong>${eventName.replace(/[<>&"]/g, "")}</strong>, including published guest messages, photos, videos and audio recordings.</p><p>Thank you for letting Everlune be part of your special day.</p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;color:#754c50;line-height:1.7"><h2>Your memories are ready.</h2><p>Attached is the Everlune ZIP collection for <strong>${eventName.replace(/[<>&"]/g, "")}</strong>, containing approved guest photos only.</p><p>Thank you for letting Everlune be part of your special day.</p></div>`,
         attachments: [{ filename, content: archive.toString("base64") }],
       }),
     });
@@ -134,13 +108,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `The ZIP collection has been emailed to ${recipientEmail}.`,
+      message: `The photo ZIP (${photoCount} photos) has been emailed to ${recipientEmail}.`,
       recipientEmail,
-      guestMessages: (entries || []).length,
-      photos: mediaCounts.image,
-      videos: mediaCounts.video,
-      audio: mediaCounts.audio,
-      files: mediaCounts.file,
+      photos: photoCount,
       filename,
     });
   } catch (error) {
