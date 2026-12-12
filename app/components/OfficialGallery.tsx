@@ -8,10 +8,12 @@ export default function OfficialGallery({ slug }: { slug: string }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
+  const [music, setMusic] = useState("");
+  const [musicName, setMusicName] = useState("");
 
   useEffect(() => {
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/functions/v1/everlune-official-gallery?slug=" + encodeURIComponent(slug), { cache: "no-store" })
-      .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error); setPhotos(result.photos || []); })
+      .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error); setPhotos(result.photos || []); setMusic(result.music || ""); setMusicName(result.musicName || ""); })
       .catch(() => setStatus("Official gallery is temporarily unavailable."));
   }, [slug]);
 
@@ -32,6 +34,7 @@ export default function OfficialGallery({ slug }: { slug: string }) {
         <a href={current.url} target="_blank" rel="noreferrer" className="officialGalleryDownload">Download original file<br/><strong>{current.file_name}</strong></a>}
     </div>
     <p className="officialGalleryCaption">{current.caption || current.file_name}</p>
+    {music && <div className="officialGalleryMusic"><span>Wedding soundtrack · {musicName}</span><audio src={music} controls loop preload="none" /></div>}
     <div className="officialGalleryControls">
       <button onClick={() => setIndex(value => (value - 1 + photos.length) % photos.length)}>Previous</button>
       <button onClick={() => setPlaying(value => !value)}>{playing ? "Pause" : "Play slideshow"}</button>
