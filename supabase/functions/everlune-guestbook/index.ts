@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
     let entryId: string | null = null;
     if (message) {
       const { data: entry, error: entryError } = await admin.from("guestbook_entries").insert({
-        event_id: event.id, guest_name: guestName, message, moderation_status: "approved",
+        event_id: event.id, guest_name: guestName, message, moderation_status: "pending",
       }).select("id").single();
       if (entryError || !entry) return respond({ error: "Could not save your message. Please try again." }, 500);
       entryId = entry.id;
@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
       const { error: mediaError } = await admin.from("guest_photos").insert({
         event_id: event.id, guestbook_entry_id: entryId, storage_path: path,
         caption: caption || null, media_type: mediaType, content_type: contentType,
-        file_name: originalFileName, file_size: upload.size, moderation_status: "approved",
+        file_name: originalFileName, file_size: upload.size, moderation_status: "pending",
       });
       if (mediaError) {
         await admin.storage.from(BUCKET).remove([path]);
@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "Could not save the media. Please try again." }, 500);
       }
     }
-    return respond({ success: true, message: "Thank you! Your memory is now published in the guestbook." });
+    return respond({ success: true, message: "Thank you! Your submission has been sent to the event owner for approval before it appears in the guestbook." });
   } catch (error) {
     console.error("Everlune guestbook error:", error);
     return respond({ error: "Something went wrong. Please try again." }, 500);
