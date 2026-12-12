@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Camera, Heart, Languages, Menu, MessageCircle, QrCode, Sparkles, ArrowRight, Check } from "lucide-react";
 
 const weddingPhotos = {
-  hero: "https://images.unsplash.com/photo-1744804298093-07e5cb188a5f?auto=format&fit=crop&w=1800&q=85",
+  hero: "/everlune-wedding-hero.jpg",
   memoryOne: "https://images.unsplash.com/photo-1775126964674-012d95e7819f?auto=format&fit=crop&w=1200&q=85",
   memoryTwo: "https://images.unsplash.com/photo-1783579084822-14f4182ee2ba?auto=format&fit=crop&w=1200&q=85"
 };
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
 
       <section className="cta" id="contact"><div className="ctaOrnament">✧</div><div className="eyebrow centered">LET THE MEMORIES LIVE ON</div><h2>{t.cta}</h2><p>{t.ctaSub}</p><a className="button" href={wa}><MessageCircle size={17}/>{t.contact}<ArrowRight size={16}/></a><small>WhatsApp · +673 8999443</small></section>
-      <footer><a className="wordmark" href="#">Everlune<span>.</span></a><p>{t.footer}</p><small>© {new Date().getFullYear()} Everlune. Made for your forever moments. · Photos: Unsplash contributors</small></footer>
+      <footer><a className="wordmark" href="#">Everlune<span>.</span></a><p>{t.footer}</p><small>© {new Date().getFullYear()} Everlune. Made for your forever moments. · Hero image: AI-generated · Gallery photos: Unsplash contributors</small></footer>
     </main>
   );
 }
