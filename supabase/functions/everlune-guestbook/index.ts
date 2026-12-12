@@ -29,6 +29,9 @@ function validMedia(bytes: Uint8Array, type: string) {
   if (type === "audio/aac") return bytes.length > 2 && bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0;
   return false;
 }
+function safeFileName(value: string) {
+  return value.replace(/[\\/\0-\x1f\x7f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 180) || "attachment";
+}
 function extensionFor(type: string) {
   const extensions: Record<string, string> = {
     "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
@@ -57,13 +60,13 @@ Deno.serve(async (req: Request) => {
       const [entryResult, mediaResult] = await Promise.all([
         admin.from("guestbook_entries").select("id,guest_name,message,created_at")
           .eq("event_id", event.id).eq("moderation_status", "approved").order("created_at", { ascending: false }).limit(100),
-        admin.from("guest_photos").select("id,storage_path,caption,created_at,media_type,content_type,file_size")
+        admin.from("guest_photos").select("id,storage_path,caption,created_at,media_type,content_type,file_size,file_name")
           .eq("event_id", event.id).eq("moderation_status", "approved").order("created_at", { ascending: false }).limit(100),
       ]);
       if (entryResult.error || mediaResult.error) return respond({ error: "Could not load this guestbook." }, 500);
       const media = await Promise.all((mediaResult.data || []).map(async item => {
         const { data } = await admin.storage.from(BUCKET).createSignedUrl(item.storage_path, 3600);
-        return { id: item.id, caption: item.caption, created_at: item.created_at, media_type: item.media_type || "image", content_type: item.content_type, media_url: data?.signedUrl || null };
+        return { id: item.id, caption: item.caption, created_at: item.created_at, media_type: item.media_type || "image", content_type: item.content_type, file_name: item.file_name || null, media_url: data?.signedUrl || null };
       }));
       return respond({ event, entries: entryResult.data || [], media: media.filter(item => item.media_url) });
     }
@@ -74,25 +77,32 @@ Deno.serve(async (req: Request) => {
     const honeypot = String(form.get("website") || "").trim();
     const photoField = form.get("photo");
     const mediaField = form.get("media");
+    const attachmentField = form.get("attachment");
     if (honeypot) return respond({ success: true, message: "Thank you for your submission." });
-    if (photoField && mediaField) return respond({ error: "Please submit one photo, video or audio recording at a time." }, 400);
-    const upload = mediaField || photoField;
+    if ([photoField, mediaField, attachmentField].filter(Boolean).length > 1) return respond({ error: "Please submit one photo, video, audio recording or file at a time." }, 400);
+    const upload = attachmentField || mediaField || photoField;
+    const isAttachment = attachmentField instanceof File && attachmentField.size > 0;
     if (guestName.length < 1 || guestName.length > 100 || message.length > 2000 || caption.length > 300 || (!message && !(upload instanceof File && upload.size > 0))) {
       return respond({ error: "Please enter your name and a message or attach a recording." }, 400);
     }
     if (upload && !(upload instanceof File)) return respond({ error: "Invalid media upload." }, 400);
-    let mediaType: "image" | "video" | "audio" | null = null;
+    let mediaType: "image" | "video" | "audio" | "file" | null = null;
+    let originalFileName: string | null = null;
     let contentType = "";
     let bytes: Uint8Array | null = null;
     if (upload instanceof File && upload.size > 0) {
       contentType = upload.type.split(";")[0].trim().toLowerCase();
-      mediaType = contentType.startsWith("image/") ? "image" : contentType.startsWith("video/") ? "video" : contentType.startsWith("audio/") ? "audio" : null;
+      mediaType = isAttachment ? "file" : contentType.startsWith("image/") ? "image" : contentType.startsWith("video/") ? "video" : contentType.startsWith("audio/") ? "audio" : null;
+      if (isAttachment) {
+        originalFileName = safeFileName(upload.name || "attachment");
+        contentType = contentType || "application/octet-stream";
+      }
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/aac"];
-      if (!mediaType || !allowedTypes.includes(contentType)) return respond({ error: "This photo, video or audio format is not supported on this device." }, 415);
+      if (!mediaType || (!isAttachment && !allowedTypes.includes(contentType))) return respond({ error: "This photo, video or audio format is not supported on this device." }, 415);
       const limit = mediaType === "video" ? MAX_VIDEO_BYTES : mediaType === "audio" ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES;
-      if (upload.size > limit) return respond({ error: mediaType === "video" ? "Please choose a video smaller than 50 MB." : mediaType === "image" ? "Please choose a photo smaller than 50 MB." : "Please choose an audio file smaller than 50 MB." }, 413);
+      if (upload.size > limit) return respond({ error: mediaType === "video" ? "Please choose a video smaller than 50 MB." : mediaType === "image" ? "Please choose a photo smaller than 50 MB." : mediaType === "audio" ? "Please choose an audio file smaller than 50 MB." : "Please choose a file smaller than 50 MB." }, 413);
       bytes = new Uint8Array(await upload.arrayBuffer());
-      if (!validMedia(bytes, contentType)) return respond({ error: "The selected file could not be verified as valid media." }, 415);
+      if (!isAttachment && !validMedia(bytes, contentType)) return respond({ error: "The selected file could not be verified as valid media." }, 415);
     }
     let entryId: string | null = null;
     if (message) {
@@ -103,7 +113,8 @@ Deno.serve(async (req: Request) => {
       entryId = entry.id;
     }
     if (upload instanceof File && upload.size > 0 && mediaType && bytes) {
-      const path = event.id + "/" + crypto.randomUUID() + "." + extensionFor(contentType);
+      const fileExtension = isAttachment ? (originalFileName?.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10) || "bin") : extensionFor(contentType);
+      const path = event.id + "/" + crypto.randomUUID() + "." + fileExtension;
       const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false, cacheControl: "3600" });
       if (uploadError) {
         if (entryId) await admin.from("guestbook_entries").delete().eq("id", entryId);
@@ -112,7 +123,7 @@ Deno.serve(async (req: Request) => {
       const { error: mediaError } = await admin.from("guest_photos").insert({
         event_id: event.id, guestbook_entry_id: entryId, storage_path: path,
         caption: caption || null, media_type: mediaType, content_type: contentType,
-        file_size: upload.size, moderation_status: "approved",
+        file_name: originalFileName, file_size: upload.size, moderation_status: "approved",
       });
       if (mediaError) {
         await admin.storage.from(BUCKET).remove([path]);
