@@ -33,6 +33,7 @@ export default function DashboardPage() {
   const [photographerUrl, setPhotographerUrl] = useState("");
   const [photographerLinkId, setPhotographerLinkId] = useState("");
   const [officialMusic, setOfficialMusic] = useState<Record<string, { path: string; name: string }>>({});
+  const [officialUploadProgress, setOfficialUploadProgress] = useState<{ fileName: string; percent: number; status: string; index: number; total: number } | null>(null);
 
   async function loadEvents() {
     if (!supabase) return;
@@ -155,24 +156,59 @@ export default function DashboardPage() {
     setOfficialPhotos(rows);
   }
 
+  async function uploadStorageFileWithProgress(bucket: string, path: string, file: File, accessToken: string, onProgress: (percent: number) => void): Promise<void> {
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const apiKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!baseUrl || !apiKey) throw new Error("Storage is not configured.");
+    const encodedPath = path.split("/").map(segment => encodeURIComponent(segment)).join("/");
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", baseUrl.replace(/\\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath);
+      xhr.setRequestHeader("apikey", apiKey);
+      xhr.setRequestHeader("Authorization", "Bearer " + accessToken);
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.setRequestHeader("x-upsert", "false");
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else {
+          let detail = "Storage upload failed (" + xhr.status + ").";
+          try { detail = JSON.parse(xhr.responseText).message || JSON.parse(xhr.responseText).error || detail; } catch {}
+          reject(new Error(detail));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error during upload. Please try again."));
+      xhr.onabort = () => reject(new Error("Upload was cancelled."));
+      xhr.send(file);
+    });
+  }
+
   async function uploadOfficial(eventItem: EventItem, files: FileList | null) {
     if (!supabase || !files?.length) return;
     const selected = Array.from(files);
     if (selected.some(file => file.size > 50 * 1024 * 1024)) { setMessage("Each official file must be 50 MB or smaller."); return; }
-    setWorkingId(eventItem.id); setMessage("");
+    setWorkingId(eventItem.id); setMessage(""); setOfficialUploadProgress({ fileName: selected[0]?.name || "", percent: 0, status: "Preparing upload", index: 0, total: selected.length });
     try {
-      for (const file of selected) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Your session expired. Please sign in again.");
+      for (let index = 0; index < selected.length; index++) {
+        const file = selected[index];
         const extension = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
         const path = eventItem.id + "/" + crypto.randomUUID() + "." + extension;
-        const { error: uploadError } = await supabase.storage.from("everlune-official-gallery")
-          .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
-        if (uploadError) throw uploadError;
+        setOfficialUploadProgress({ fileName: file.name, percent: 0, status: "Uploading", index: index + 1, total: selected.length });
+        await uploadStorageFileWithProgress("everlune-official-gallery", path, file, accessToken, percent => {
+          setOfficialUploadProgress({ fileName: file.name, percent, status: percent >= 100 ? "Saving details" : "Uploading", index: index + 1, total: selected.length });
+        });
         const { error: rowError } = await supabase.from("official_gallery_photos").insert({
           event_id: eventItem.id, storage_path: path, file_name: file.name,
           content_type: file.type || "application/octet-stream", file_size: file.size,
           source: "owner", is_published: false,
         });
         if (rowError) { await supabase.storage.from("everlune-official-gallery").remove([path]); throw rowError; }
+        setOfficialUploadProgress({ fileName: file.name, percent: 100, status: "Completed", index: index + 1, total: selected.length });
       }
       setMessage("Original files uploaded. Publish selected photos when ready.");
       const { data: refreshed } = await supabase.from("official_gallery_photos").select("id,event_id,storage_path,file_name,content_type,file_size,caption,sort_order,is_published,source").eq("event_id", eventItem.id).order("sort_order").order("created_at");
@@ -180,7 +216,7 @@ export default function DashboardPage() {
       setOfficialPhotos(refreshedRows);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Official upload failed.");
-    } finally { setWorkingId(""); }
+    } finally { setWorkingId(""); setOfficialUploadProgress(null); }
   }
 
   async function uploadOfficialMusic(eventItem: EventItem, file: File | null) {
@@ -391,6 +427,12 @@ export default function DashboardPage() {
                   <label className="officialUploadLabel">Upload official photos in bulk
                     <input type="file" multiple accept="image/*,.raw,.cr2,.cr3,.nef,.arw,.dng,.tif,.tiff,.heic,.heif" disabled={workingId === item.id} onChange={e => { void uploadOfficial(item, e.target.files); e.currentTarget.value = ""; }} />
                   </label>
+                  {officialUploadProgress && workingId === item.id && <div className="uploadProgressPanel" role="status" aria-live="polite">
+                    <div className="uploadProgressTop"><strong>{officialUploadProgress.status}</strong><span>{officialUploadProgress.percent}%</span></div>
+                    <div className="uploadProgressTrack"><div className="uploadProgressFill" style={{ width: officialUploadProgress.percent + "%" }} /></div>
+                    <p>{officialUploadProgress.fileName}</p>
+                    <small>File {officialUploadProgress.index} of {officialUploadProgress.total} · {officialUploadProgress.status === "Completed" ? "Upload finished" : "Please keep this page open while uploading."}</small>
+                  </div>}
                   <label className="officialUploadLabel">Wedding background music (optional · MP3, WAV or other audio)
                     <input type="file" accept="audio/*" disabled={workingId === item.id} onChange={e => { void uploadOfficialMusic(item, e.target.files?.[0] || null); e.currentTarget.value = ""; }} />
                   </label>
