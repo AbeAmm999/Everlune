@@ -160,14 +160,14 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       <section className="guestContent">
         <div className="guestCard">
           <div className="eyebrow">SHARE A MEMORY</div><h2>Leave a little love</h2>
-          <p className="guestMuted">Write a wish, take an instant photo, or record a short video or voice message.</p>
+          <p className="guestMuted">Write a wish, take an instant photo, record a video with your phone camera, or leave a voice message.</p>
           <form className="guestForm" onSubmit={submitMemory}>
             <label>Your name<input required maxLength={100} value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="Your name" /></label>
             <label>Your message<textarea maxLength={2000} rows={5} value={message} onChange={e => setMessage(e.target.value)} placeholder="Write your wishes here... (optional when attaching media)" required={!photo && !recordingFile} /></label>
             <div className="guestMediaActions">
               <label className="mediaActionButton">📸 Take a photo<input id="guest-photo" className="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e => { setPhoto(e.target.files?.[0] || null); setRecordingFile(null); }} /></label>
-              {recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop recording</button> : <>
-                <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("video")}>🎥 Record video</button>
+              {recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop audio recording</button> : <>
+                <label className="mediaActionButton">🎥 Open camera<input id="guest-video" className="mediaFileInput" type="file" accept="video/*" capture="environment" disabled={sending} onChange={e => { const file = e.target.files?.[0] || null; setRecordingFile(file); setPhoto(null); setStatus(file ? "Video ready. Preview it before submitting." : ""); }} /></label>
                 <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("audio")}>🎙️ Record audio</button>
               </>}
             </div>
