@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
       mediaType = isAttachment ? "file" : contentType.startsWith("image/") ? "image" : contentType.startsWith("video/") ? "video" : contentType.startsWith("audio/") ? "audio" : null;
       if (isAttachment) {
         originalFileName = safeFileName(upload.name || "attachment");
-        contentType = contentType || "application/octet-stream";
+        contentType = "application/octet-stream";
       }
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/aac"];
       if (!mediaType || (!isAttachment && !allowedTypes.includes(contentType))) return respond({ error: "This photo, video or audio format is not supported on this device." }, 415);
