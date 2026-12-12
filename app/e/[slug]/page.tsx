@@ -24,9 +24,6 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
   const [recordingKind, setRecordingKind] = useState<"video" | "audio" | "audio-ready" | "">("");
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
-  const [storyFilter, setStoryFilter] = useState<"original" | "warm" | "soft" | "mono">("warm");
-  const [storyTemplate, setStoryTemplate] = useState<"classic" | "blush" | "minimal">("blush");
-  const [storyBusy, setStoryBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -270,86 +267,6 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
     streamRef.current?.getTracks().forEach(track => track.stop());
   }, []);
 
-  async function createStoryFile() {
-    if (!photo) { setStatus("Choose a photo first to create your Story."); return null; }
-    setStoryBusy(true);
-    try {
-      const image = await createImageBitmap(photo);
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080; canvas.height = 1920;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Story editor is not supported on this device.");
-      const palettes = {
-        classic: { bg: "#f7eee9", ink: "#754c50", accent: "#c9a77c" },
-        blush: { bg: "#f8e9e8", ink: "#754c50", accent: "#d9a7a5" },
-        minimal: { bg: "#fffdf9", ink: "#49383a", accent: "#c9a77c" },
-      } as const;
-      const palette = palettes[storyTemplate];
-      ctx.fillStyle = palette.bg; ctx.fillRect(0, 0, 1080, 1920);
-      const frame = { x: 76, y: 190, w: 928, h: 1180 };
-      ctx.fillStyle = "#fffdfc"; ctx.fillRect(frame.x - 24, frame.y - 24, frame.w + 48, frame.h + 48);
-      const scale = Math.max(frame.w / image.width, frame.h / image.height);
-      const sw = frame.w / scale, sh = frame.h / scale;
-      const sx = (image.width - sw) / 2, sy = (image.height - sh) / 2;
-      ctx.save();
-      ctx.filter = storyFilter === "mono" ? "grayscale(1) contrast(1.04)" : storyFilter === "warm" ? "sepia(.18) saturate(1.12)" : storyFilter === "soft" ? "saturate(.82) brightness(1.06)" : "none";
-      ctx.drawImage(image, sx, sy, sw, sh, frame.x, frame.y, frame.w, frame.h);
-      ctx.restore(); image.close();
-      const shade = ctx.createLinearGradient(0, frame.y + frame.h * .58, 0, frame.y + frame.h);
-      shade.addColorStop(0, "rgba(30,15,18,0)"); shade.addColorStop(1, "rgba(30,15,18,.5)");
-      ctx.fillStyle = shade; ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
-      ctx.textAlign = "center";
-      ctx.fillStyle = palette.ink;
-      ctx.font = "italic 42px Georgia, serif";
-      ctx.fillText("A beautiful day to remember", 540, 105);
-      ctx.fillStyle = "#fff";
-      ctx.font = "600 52px Georgia, serif";
-      const title = event?.title || "Our Wedding Day";
-      ctx.fillText(title.length > 30 ? title.slice(0, 27) + "…" : title, 540, 1260);
-      ctx.font = "30px Arial, sans-serif";
-      ctx.fillText("Captured with love · Everlune", 540, 1320);
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(420, 1420, 240, 3);
-      ctx.fillStyle = palette.ink;
-      ctx.font = "italic 40px Georgia, serif";
-      ctx.fillText("Every moment, a beautiful memory.", 540, 1510);
-      ctx.font = "26px Arial, sans-serif";
-      ctx.fillText("SHARE THE LOVE", 540, 1770);
-      return await new Promise<File>((resolve, reject) => canvas.toBlob(blob => {
-        if (!blob) { reject(new Error("Could not export your Story.")); return; }
-        resolve(new File([blob], "everlune-story.png", { type: "image/png" }));
-      }, "image/png"));
-    } finally { setStoryBusy(false); }
-  }
-
-  async function downloadStory() {
-    try {
-      const file = await createStoryFile();
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a"); link.href = url; link.download = file.name; link.click();
-      URL.revokeObjectURL(url);
-      setStatus("Your wedding Story is ready to share.");
-    } catch (error) { setStatus(error instanceof Error ? error.message : "Could not create your Story."); }
-  }
-
-  async function shareStory() {
-    try {
-      const file = await createStoryFile();
-      if (!file) return;
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Wedding memory", text: "A memory shared with Everlune." });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a"); link.href = url; link.download = file.name; link.click();
-        URL.revokeObjectURL(url);
-        setStatus("Direct sharing is not available here. Your Story was downloaded instead.");
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name !== "AbortError") setStatus(error.message);
-    }
-  }
-
   async function submitMemory(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!apiUrl || !publicKey) return;
@@ -423,34 +340,6 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
               {photo ? <img src={previewUrl} alt="Your photo preview" /> : recordingFile?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <audio src={previewUrl} controls />}
               <button type="button" className="removeMediaButton" onClick={() => { setPhoto(null); setRecordingFile(null); const input = document.getElementById("guest-photo") as HTMLInputElement | null; if (input) input.value = ""; }}>Remove attachment</button>
             </div>}
-            {photo && <section className="storyStudio">
-              <div className="eyebrow">EVERLUNE STORY STUDIO</div>
-              <h3>Make your wedding Story</h3>
-              <p>Choose a look for your photo, then download or share your ready-made 9:16 Story.</p>
-              <div className="storyStudioPreview">
-                <img src={previewUrl} alt="Story preview" className={"storyPreviewImage filter-" + storyFilter} />
-                <div className={"storyPreviewOverlay template-" + storyTemplate}>
-                  <small>A beautiful day to remember</small>
-                  <strong>{event.title}</strong>
-                  <span>Captured with love · Everlune</span>
-                </div>
-              </div>
-              <div className="storyChoiceGroup"><b>Template</b><div className="storyChoices">
-                <button type="button" className={storyTemplate === "classic" ? "selected" : ""} onClick={() => setStoryTemplate("classic")}>Classic</button>
-                <button type="button" className={storyTemplate === "blush" ? "selected" : ""} onClick={() => setStoryTemplate("blush")}>Blush</button>
-                <button type="button" className={storyTemplate === "minimal" ? "selected" : ""} onClick={() => setStoryTemplate("minimal")}>Minimal</button>
-              </div></div>
-              <div className="storyChoiceGroup"><b>Photo filter</b><div className="storyChoices">
-                <button type="button" className={storyFilter === "original" ? "selected" : ""} onClick={() => setStoryFilter("original")}>Original</button>
-                <button type="button" className={storyFilter === "warm" ? "selected" : ""} onClick={() => setStoryFilter("warm")}>Warm</button>
-                <button type="button" className={storyFilter === "soft" ? "selected" : ""} onClick={() => setStoryFilter("soft")}>Soft</button>
-                <button type="button" className={storyFilter === "mono" ? "selected" : ""} onClick={() => setStoryFilter("mono")}>Mono</button>
-              </div></div>
-              <div className="storyStudioActions">
-                <button type="button" className="button" onClick={downloadStory} disabled={storyBusy}>{storyBusy ? "Preparing..." : "Download Story"}</button>
-                <button type="button" className="storyShareButton" onClick={shareStory} disabled={storyBusy}>Share Story ↗</button>
-              </div>
-            </section>}
             {attachedFile && <div className="guestMediaPreview fileAttachmentPreview">
               <p>File attachment</p><div className="fileAttachmentIcon">📄</div>
               <strong>{attachedFile.name}</strong><small>{(attachedFile.size / (1024 * 1024)).toFixed(2)} MB · {attachedFile.type || "Unknown file type"}</small>
