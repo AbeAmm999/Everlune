@@ -49,6 +49,75 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
     }
   }, [cameraStream, recordingKind]);
 
+  const MAX_MEDIA_BYTES = 49 * 1024 * 1024;
+
+  async function compressPhoto(file: File): Promise<File> {
+    if (file.size <= MAX_MEDIA_BYTES) return file;
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    let scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
+    let quality = 0.88;
+    let blob: Blob | null = null;
+    for (let attempt = 0; attempt < 14; attempt++) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("This browser cannot compress the selected photo.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= MAX_MEDIA_BYTES) break;
+      if (quality > 0.5) quality -= 0.1;
+      else scale *= 0.78;
+    }
+    bitmap.close();
+    if (!blob || blob.size > MAX_MEDIA_BYTES) throw new Error("This photo could not be reduced below 50 MB. Please choose another photo.");
+    const base = file.name.replace(/\\.[^.]+$/, "") || "photo";
+    return new File([blob], base + "-compressed.jpg", { type: "image/jpeg", lastModified: Date.now() });
+  }
+
+  async function compressVideo(file: File): Promise<File> {
+    if (file.size <= MAX_MEDIA_BYTES) return file;
+    if (typeof MediaRecorder === "undefined") throw new Error("Video compression is not supported by this browser. Please choose a smaller video.");
+    const video = document.createElement("video");
+    const sourceUrl = URL.createObjectURL(file);
+    video.preload = "auto";
+    video.playsInline = true;
+    video.muted = false;
+    video.volume = 0;
+    video.src = sourceUrl;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error("Could not read this video."));
+      });
+      const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream });
+      const stream = capture.captureStream?.() || capture.mozCaptureStream?.();
+      if (!stream) throw new Error("Video compression is not supported on this device. Please choose a smaller video.");
+      const mime = ["video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mime) throw new Error("This browser cannot compress this video format. Please choose a smaller video.");
+      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1200000, audioBitsPerSecond: 96000 });
+      const chunks: Blob[] = [];
+      const finished = new Promise<Blob>((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error("Video compression failed. Please choose a smaller video."));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+        video.onended = () => { if (recorder.state !== "inactive") recorder.stop(); };
+      });
+      recorder.start(1000);
+      await video.play();
+      setStatus("Compressing video to fit the 50 MB upload limit. Keep this page open...");
+      const compressed = await finished;
+      stream.getTracks().forEach(track => track.stop());
+      if (compressed.size > MAX_MEDIA_BYTES) throw new Error("This video is still over 50 MB after compression. Please choose a shorter video.");
+      const base = file.name.replace(/\\.[^.]+$/, "") || "video";
+      return new File([compressed], base + "-compressed.webm", { type: "video/webm", lastModified: Date.now() });
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      URL.revokeObjectURL(sourceUrl);
+    }
+  }
+
   async function loadGuestbook() {
     if (!apiUrl || !publicKey) { setStatus("Guestbook service is not configured yet."); setLoading(false); return; }
     try {
@@ -248,9 +317,9 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
             <label>Your message<textarea maxLength={2000} rows={5} value={message} onChange={e => setMessage(e.target.value)} placeholder="Write your wishes here... (optional when attaching media)" required={!photo && !recordingFile && !attachedFile} /></label>
             <div className="guestMediaActions">
               <label className="mediaActionButton">📁 Attach file<input id="guest-attachment" className="mediaFileInput" type="file" disabled={sending || !!recordingKind} onChange={e => { setAttachedFile(e.target.files?.[0] || null); setPhoto(null); setRecordingFile(null); setStatus(e.target.files?.[0] ? "File ready. Confirm the filename before submitting." : ""); }} /></label>
-              <label className="mediaActionButton">📸 Take a photo<input id="guest-photo" className="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e => { setPhoto(e.target.files?.[0] || null); setRecordingFile(null); setAttachedFile(null); }} /></label>
+              <label className="mediaActionButton">📸 Take a photo<input id="guest-photo" className="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={async e => { const file = e.target.files?.[0] || null; setRecordingFile(null); setAttachedFile(null); if (!file) { setPhoto(null); return; } try { setStatus(file.size > MAX_MEDIA_BYTES ? "Compressing photo..." : "Photo ready."); const optimized = await compressPhoto(file); setPhoto(optimized); setStatus(optimized.size < file.size ? `Photo compressed: ${(file.size / 1048576).toFixed(1)} MB → ${(optimized.size / 1048576).toFixed(1)} MB.` : "Photo ready."); } catch (error) { setPhoto(null); setStatus(error instanceof Error ? error.message : "Could not process this photo."); e.target.value = ""; } }} /></label>
               {recordingKind === "audio-ready" ? <><button type="button" className="mediaActionButton recordingActive" onClick={beginAudioRecording}>🔴 Start recording</button><button type="button" className="mediaActionButton" onClick={() => { streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null; setRecordingKind(""); setStatus(""); }}>Cancel</button></> : recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop recording</button> : <>
-                <label className="mediaActionButton">🎥 Open camera<input id="guest-video" className="mediaFileInput" type="file" accept="video/*" capture="environment" disabled={sending} onChange={e => { const file = e.target.files?.[0] || null; setRecordingFile(file); setPhoto(null); setAttachedFile(null); setStatus(file ? "Video ready. Preview it before submitting." : ""); }} /></label>
+                <label className="mediaActionButton">🎥 Open camera<input id="guest-video" className="mediaFileInput" type="file" accept="video/*" capture="environment" disabled={sending} onChange={async e => { const file = e.target.files?.[0] || null; setPhoto(null); setAttachedFile(null); if (!file) { setRecordingFile(null); return; } try { setStatus(file.size > MAX_MEDIA_BYTES ? "Compressing video..." : "Video ready."); const optimized = await compressVideo(file); setRecordingFile(optimized); setStatus(optimized.size < file.size ? `Video compressed: ${(file.size / 1048576).toFixed(1)} MB → ${(optimized.size / 1048576).toFixed(1)} MB.` : "Video ready."); } catch (error) { setRecordingFile(null); setStatus(error instanceof Error ? error.message : "Could not process this video."); e.target.value = ""; } }} /></label>
                 <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("audio")}>🎙️ Record audio</button>
               </>}
             </div>
