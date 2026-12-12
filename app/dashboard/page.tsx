@@ -152,7 +152,7 @@ export default function DashboardPage() {
   async function uploadOfficial(eventItem: EventItem, files: FileList | null) {
     if (!supabase || !files?.length) return;
     const selected = Array.from(files);
-    if (selected.some(file => file.size > 250 * 1024 * 1024)) { setMessage("Each official file must be 250 MB or smaller."); return; }
+    if (selected.some(file => file.size > 50 * 1024 * 1024)) { setMessage("Each official file must be 50 MB or smaller."); return; }
     setWorkingId(eventItem.id); setMessage("");
     try {
       for (const file of selected) {
@@ -351,7 +351,7 @@ export default function DashboardPage() {
                   {officialEventId === item.id ? "Close official gallery manager" : "Manage official wedding gallery"}
                 </button>
                 {officialEventId === item.id && <>
-                  <p className="officialManagerIntro">Separate from guest submissions. Original files are stored without compression; each file is limited to 250 MB.</p>
+                  <p className="officialManagerIntro">Separate from guest submissions. Original files are stored without compression; each file is limited to 50 MB.</p>
                   <label className="officialUploadLabel">Upload official photos in bulk
                     <input type="file" multiple accept="image/*,.raw,.cr2,.cr3,.nef,.arw,.dng,.tif,.tiff,.heic,.heif" disabled={workingId === item.id} onChange={e => { void uploadOfficial(item, e.target.files); e.currentTarget.value = ""; }} />
                   </label>
