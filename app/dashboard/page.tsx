@@ -311,6 +311,50 @@ export default function DashboardPage() {
     setPhotographerUrl(""); setPhotographerLinkId(""); setMessage("Photographer link revoked.");
   }
 
+  async function deleteWeddingEvent(eventItem: EventItem) {
+    if (!supabase) return;
+    const confirmed = window.confirm(
+      `Permanently delete "${eventItem.title}"? This removes the event, guestbook messages, guest uploads, official gallery photos, gallery links and soundtrack. This cannot be undone.`
+    );
+    if (!confirmed) return;
+    setWorkingId(eventItem.id); setMessage("");
+    try {
+      const [
+        { data: guestFiles, error: guestError },
+        { data: officialFiles, error: officialError },
+        { data: gallerySettings, error: settingsError },
+      ] = await Promise.all([
+        supabase.from("guest_photos").select("storage_path").eq("event_id", eventItem.id),
+        supabase.from("official_gallery_photos").select("storage_path").eq("event_id", eventItem.id),
+        supabase.from("official_gallery_settings").select("music_storage_path").eq("event_id", eventItem.id).maybeSingle(),
+      ]);
+      if (guestError || officialError || settingsError) throw new Error("Could not prepare all event files for deletion. Nothing was deleted.");
+
+      const guestPaths = (guestFiles || []).map(file => file.storage_path).filter(Boolean);
+      const officialPaths = (officialFiles || []).map(file => file.storage_path).filter(Boolean);
+      const musicPath = gallerySettings?.music_storage_path;
+      const [guestRemoval, officialRemoval, musicRemoval] = await Promise.all([
+        guestPaths.length ? supabase.storage.from("everlune-guest-photos").remove(guestPaths) : Promise.resolve({ error: null }),
+        officialPaths.length ? supabase.storage.from("everlune-official-gallery").remove(officialPaths) : Promise.resolve({ error: null }),
+        musicPath ? supabase.storage.from("everlune-official-gallery").remove([musicPath]) : Promise.resolve({ error: null }),
+      ]);
+      if (guestRemoval.error || officialRemoval.error || musicRemoval.error) {
+        throw new Error("Some stored files could not be removed. The event was kept; please retry or contact support.");
+      }
+
+      const { error: deleteError } = await supabase.from("events").delete().eq("id", eventItem.id);
+      if (deleteError) throw new Error("Files were removed, but the event record could not be deleted. Please retry or contact support.");
+      setEvents(current => current.filter(item => item.id !== eventItem.id));
+      if (reviewingId === eventItem.id) { setReviewingId(""); setEntries([]); setPhotos([]); }
+      if (officialEventId === eventItem.id) { setOfficialEventId(""); setOfficialPhotos([]); }
+      setMessage("Wedding event and its guestbook content permanently deleted.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not delete this wedding event.");
+    } finally {
+      setWorkingId("");
+    }
+  }
+
   async function archiveEvent(eventItem: EventItem) {
     if (!supabase) return;
     const confirmed = window.confirm("Archive this event? It will be hidden from active events, but the event and guest submissions will not be deleted. You can restore it later.");
@@ -407,6 +451,7 @@ export default function DashboardPage() {
                   {item.archived_at
                     ? <button type="button" className="publishButton publishButtonSecondary" disabled={workingId === item.id} onClick={() => restoreEvent(item)}>Restore event</button>
                     : <button type="button" className="publishButton publishButtonQuiet" disabled={workingId === item.id} onClick={() => archiveEvent(item)}>Archive event</button>}
+                  <button type="button" className="publishButton publishButtonDelete" disabled={workingId === item.id} onClick={() => deleteWeddingEvent(item)}>{workingId === item.id ? "Deleting..." : "Delete event"}</button>
                 </div>
                 {item.is_published && <div className="guestLinkPanel">
                   <div><strong>Guestbook is live</strong><span>Share this link with your guests.</span></div>

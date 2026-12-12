@@ -364,3 +364,7 @@
 .moderationActions .moderationDeleteAction{margin-left:auto;background:#fff7f6;border:1px solid #e8c9c5;color:#a14e4b}
 .moderationActions .moderationDeleteAction:hover{background:#f8e8e6;border-color:#d9aaa5}
 @media(max-width:420px){.moderationActions{flex-wrap:wrap}.moderationActions .moderationDeleteAction{margin-left:0}}
+
+.publishActions .publishButtonDelete{margin-left:auto;background:#fff7f6;border-color:#e8c9c5;color:#a14e4b}
+.publishActions .publishButtonDelete:hover{background:#f8e8e6;border-color:#d9aaa5}
+@media(max-width:560px){.publishActions .publishButtonDelete{margin-left:0;flex-basis:100%}}
