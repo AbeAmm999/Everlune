@@ -49,7 +49,7 @@ export default function PhotographerUploadPage({ params }: { params: { token: st
     <section className="photographerCard">
       <div className="eyebrow">EVERLUNE · OFFICIAL GALLERY</div>
       <h1>Photographer upload</h1>
-      <p>Send the original wedding photos to the event owner. Files are not compressed. Each file can be up to 250 MB.</p>
+      <p>Send the original wedding photos to the event owner. Files are not compressed. Each file can be up to 50 MB.</p>
       <label className="photographerPicker">Choose photos and files
         <input type="file" multiple accept="image/*,.raw,.cr2,.cr3,.nef,.arw,.dng,.tif,.tiff,.heic,.heif" disabled={busy} onChange={e => setFiles(Array.from(e.target.files || []))} />
       </label>
