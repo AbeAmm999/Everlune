@@ -122,3 +122,14 @@
 
 .liveCameraPreview video{display:block;width:100%;max-height:420px;min-height:220px;object-fit:contain;background:#171313;border-radius:2px}
 .liveRecordingLabel{display:inline-block;margin-top:10px;color:#a34e52;font-size:11px;letter-spacing:.04em}
+
+
+.liveAudioPreview{text-align:center;padding:24px 16px}
+.liveAudioMic{width:58px;height:58px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;background:#f1dfdc;color:#754c50;font-size:25px;box-shadow:0 0 0 7px #f8edeb}
+.liveAudioPreview>p{font:18px Georgia,serif!important;color:#754c50!important;margin:8px 0 16px!important}
+.audioWaveform{height:54px;display:flex;align-items:center;justify-content:center;gap:4px;margin:0 auto 10px}
+.audioWaveform span{width:4px;height:12px;border-radius:5px;background:#a87579;animation:audioPulse .85s ease-in-out infinite alternate}
+.audioWaveform span:nth-child(4n+1){animation-delay:-.2s}.audioWaveform span:nth-child(4n+2){animation-delay:-.55s}.audioWaveform span:nth-child(4n+3){animation-delay:-.38s}.audioWaveform span:nth-child(3n){height:27px}
+.liveAudioPreview small{display:block;margin-top:9px;color:#927477;font-size:11px}
+@keyframes audioPulse{from{transform:scaleY(.45);opacity:.55}to{transform:scaleY(1.5);opacity:1}}
+@media(prefers-reduced-motion:reduce){.audioWaveform span{animation:none;height:16px}}
