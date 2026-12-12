@@ -219,6 +219,8 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       setGuestName(""); setMessage(""); setCaption(""); setPhoto(null); setRecordingFile(null); setAttachedFile(null);
       const input = document.getElementById("guest-photo") as HTMLInputElement | null;
       if (input) input.value = "";
+      const attachmentInput = document.getElementById("guest-attachment") as HTMLInputElement | null;
+      if (attachmentInput) attachmentInput.value = "";
       await loadGuestbook();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not send your memory.");
