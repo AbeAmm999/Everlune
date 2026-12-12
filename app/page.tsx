@@ -82,7 +82,7 @@ export default function Home() {
         </div>
         <div className="heroVisual">
           <div className="photo photo-main" role="img" aria-label="Wedding couple beneath a floral arch" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c45),url("${weddingPhotos.hero}")` }}><div className="photoLabel">THE BEGINNING OF FOREVER</div></div>
-          <div className="photo photo-small" role="img" aria-label="Wedding rings on a floral setting" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c50),url("${weddingPhotos.madeOfMoments}")`, backgroundPosition: "center" }}><span>♡</span><small>made of moments</small></div>
+          <div className="photo photo-small" role="img" aria-label="Wedding rings on lace with white flowers and the words made of moments" style={{ backgroundImage: `url("${weddingPhotos.madeOfMoments}")`, backgroundPosition: "center", backgroundSize: "cover" }} />
           <div className="floating-card"><QrCode size={20}/><div><b>One little scan</b><small>So many memories</small></div></div>
           <div className="sparkle sparkle-one">✳</div><div className="sparkle sparkle-two">✧</div>
         </div>
