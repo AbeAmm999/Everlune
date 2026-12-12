@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
       `Approved photos: ${(photos || []).filter((item: any) => (item.media_type || "image") === "image").length}`,
       `Approved videos: ${(photos || []).filter((item: any) => item.media_type === "video").length}`,
       `Approved audio recordings: ${(photos || []).filter((item: any) => item.media_type === "audio").length}`,
+      `Approved files: ${(photos || []).filter((item: any) => item.media_type === "file").length}`,
       "Only published guestbook content is included in this collection.",
     ].join("\n"));
 
@@ -89,9 +90,10 @@ export async function POST(request: NextRequest) {
       image: folder.folder("photos")!,
       video: folder.folder("videos")!,
       audio: folder.folder("audio")!,
+      file: folder.folder("files")!,
     };
     let totalMediaBytes = 0;
-    const mediaCounts = { image: 0, video: 0, audio: 0 };
+    const mediaCounts = { image: 0, video: 0, audio: 0, file: 0 };
     for (const item of (photos || []) as any[]) {
       const { data: file, error } = await supabase.storage.from(BUCKET).download(item.storage_path);
       if (error || !file) continue;
@@ -100,10 +102,10 @@ export async function POST(request: NextRequest) {
       if (totalMediaBytes > MAX_ZIP_BYTES) {
         return NextResponse.json({ error: "This collection is too large to email as one ZIP. Please reduce the number or size of recordings and photos and try again." }, { status: 413 });
       }
-      const mediaType: "image" | "video" | "audio" = item.media_type === "video" || item.media_type === "audio" ? item.media_type : "image";
+      const mediaType: "image" | "video" | "audio" | "file" = item.media_type === "video" || item.media_type === "audio" || item.media_type === "file" ? item.media_type : "image";
       mediaCounts[mediaType] += 1;
       const extension = item.storage_path.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
-      const filenameBase = `${mediaType}-${String(mediaCounts[mediaType]).padStart(3, "0")}`;
+      const filenameBase = mediaType === "file" ? `${String(mediaCounts.file).padStart(3, "0")}-${safeName(item.file_name || "attachment")}` : `${mediaType}-${String(mediaCounts[mediaType]).padStart(3, "0")}`;
       mediaFolders[mediaType].file(`${filenameBase}.${extension}`, bytes);
       if (item.caption) mediaFolders[mediaType].file(`${filenameBase}-caption.txt`, item.caption);
     }
@@ -138,6 +140,7 @@ export async function POST(request: NextRequest) {
       photos: mediaCounts.image,
       videos: mediaCounts.video,
       audio: mediaCounts.audio,
+      files: mediaCounts.file,
       filename,
     });
   } catch (error) {
