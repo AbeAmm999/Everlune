@@ -176,6 +176,13 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
               <video ref={cameraPreviewRef} autoPlay muted playsInline />
               <span className="liveRecordingLabel">● Recording in progress</span>
             </div>}
+            {recordingKind === "audio" && <div className="guestMediaPreview liveAudioPreview" role="status" aria-live="polite">
+              <div className="liveAudioMic" aria-hidden="true">🎙</div>
+              <p>Live audio recording</p>
+              <div className="audioWaveform" aria-hidden="true">{Array.from({ length: 24 }, (_, index) => <span key={index} />)}</div>
+              <span className="liveRecordingLabel">● Microphone is recording</span>
+              <small>Speak clearly. Tap “Stop recording” when finished.</small>
+            </div>}
             {(photo || recordingFile) && previewUrl && <div className="guestMediaPreview">
               <p>{photo ? "Photo preview" : "Recording preview"}</p>
               {photo ? <img src={previewUrl} alt="Your photo preview" /> : recordingFile?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <audio src={previewUrl} controls />}
