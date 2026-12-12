@@ -158,7 +158,7 @@ export default function DashboardPage() {
 
   async function uploadStorageFileWithProgress(bucket: string, path: string, file: File, accessToken: string, onProgress: (percent: number) => void): Promise<void> {
     const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const apiKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (!baseUrl || !apiKey) throw new Error("Storage is not configured.");
     const encodedPath = path.split("/").map(segment => encodeURIComponent(segment)).join("/");
     await new Promise<void>((resolve, reject) => {
