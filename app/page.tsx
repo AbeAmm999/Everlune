@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { Camera, Heart, Languages, Menu, MessageCircle, QrCode, Sparkles, ArrowRight, Check } from "lucide-react";
 
+const weddingPhotos = {
+  hero: "https://images.unsplash.com/photo-1744804298093-07e5cb188a5f?auto=format&fit=crop&w=1800&q=85",
+  memoryOne: "https://images.unsplash.com/photo-1775126964674-012d95e7819f?auto=format&fit=crop&w=1200&q=85",
+  memoryTwo: "https://images.unsplash.com/photo-1783579084822-14f4182ee2ba?auto=format&fit=crop&w=1200&q=85"
+};
+
 const copy = {
   en: {
     nav1: "How it works", nav2: "Memories", nav3: "Contact", login: "Owner login", book: "Book your event",
@@ -74,8 +80,8 @@ export default function Home() {
           <div className="trust"><span className="tinyHeart"><Heart size={14} fill="currentColor"/></span>{t.note}</div>
         </div>
         <div className="heroVisual">
-          <div className="photo photo-main"><div className="photoLabel">THE BEGINNING OF FOREVER</div></div>
-          <div className="photo photo-small"><span>♡</span><small>made of moments</small></div>
+          <div className="photo photo-main" role="img" aria-label="Wedding couple beneath a floral arch" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c45),url("${weddingPhotos.hero}")` }}><div className="photoLabel">THE BEGINNING OF FOREVER</div></div>
+          <div className="photo photo-small" role="img" aria-label="Romantic wedding portrait" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c50),url("${weddingPhotos.memoryOne}")` }}><span>♡</span><small>made of moments</small></div>
           <div className="floating-card"><QrCode size={20}/><div><b>One little scan</b><small>So many memories</small></div></div>
           <div className="sparkle sparkle-one">✳</div><div className="sparkle sparkle-two">✧</div>
         </div>
@@ -96,11 +102,15 @@ export default function Home() {
         <div className="memoryText"><div className="eyebrow">A GALLERY FULL OF LOVE</div><h2>{t.gallery}</h2><p>{t.gallerySub}</p>
           <ul><li><Check size={16}/>{t.feature1}</li><li><Check size={16}/>{t.feature2}</li><li><Check size={16}/>{t.feature3}</li></ul>
         </div>
-        <div className="memoryCollage"><div className="memoryTile tile1">A day to remember</div><div className="memoryTile tile2">♡</div><div className="memoryTile tile3">Our favourite people</div></div>
+        <div className="memoryCollage">
+          <div className="memoryTile tile1" role="img" aria-label="Wedding couple sharing a romantic moment" style={{ backgroundImage: `linear-gradient(180deg,#3d292920,#3d292950),url("${weddingPhotos.memoryOne}")` }}>A day to remember</div>
+          <div className="memoryTile tile2" role="img" aria-label="Wedding celebration portrait" style={{ backgroundImage: `linear-gradient(180deg,#3d292910,#3d292940),url("${weddingPhotos.memoryTwo}")` }}>♡</div>
+          <div className="memoryTile tile3" role="img" aria-label="Wedding couple portrait" style={{ backgroundImage: `linear-gradient(180deg,#3d292920,#3d292960),url("${weddingPhotos.hero}")` }}>Our favourite people</div>
+        </div>
       </section>
 
       <section className="cta" id="contact"><div className="ctaOrnament">✧</div><div className="eyebrow centered">LET THE MEMORIES LIVE ON</div><h2>{t.cta}</h2><p>{t.ctaSub}</p><a className="button" href={wa}><MessageCircle size={17}/>{t.contact}<ArrowRight size={16}/></a><small>WhatsApp · +673 8999443</small></section>
-      <footer><a className="wordmark" href="#">Everlune<span>.</span></a><p>{t.footer}</p><small>© {new Date().getFullYear()} Everlune. Made for your forever moments.</small></footer>
+      <footer><a className="wordmark" href="#">Everlune<span>.</span></a><p>{t.footer}</p><small>© {new Date().getFullYear()} Everlune. Made for your forever moments. · Photos: Unsplash contributors</small></footer>
     </main>
   );
 }
