@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Camera, Heart, Languages, Menu, MessageCircle, QrCode, Sparkles, ArrowRight, Check } from "lucide-react";
 
 const weddingPhotos = {
-  hero: "/everlune-wedding-hero.svg",
+  hero: "/everlune-wedding-hero.jpg",
   memoryOne: "https://images.unsplash.com/photo-1775126964674-012d95e7819f?auto=format&fit=crop&w=1200&q=85",
   memoryTwo: "https://images.unsplash.com/photo-1783579084822-14f4182ee2ba?auto=format&fit=crop&w=1200&q=85"
 };
