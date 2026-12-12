@@ -197,3 +197,14 @@
 .officialGuestbookShortcut{margin:14px 0;padding:12px;background:#fff;border:1px solid #efdfda}
 .officialGuestbookShortcut a{display:block;padding:12px 14px;background:#754c50;color:#fff;text-align:center;text-decoration:none;font-size:12px;letter-spacing:.02em}
 .officialGuestbookShortcut a:hover{background:#624044}
+
+
+.ownerScreenPage{min-height:100vh;background:#fffdfc;color:#49383a}
+.ownerScreenHeader{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px 4%;border-bottom:1px solid #efdfda}
+.ownerScreenHeader span{font-size:10px;letter-spacing:1.5px;color:#927477}
+.ownerScreenHeader a{font-size:12px;color:#754c50}
+.ownerScreenTitle{text-align:center;padding:24px 16px 0}
+.ownerScreenTitle h1{font:clamp(28px,5vw,46px) Georgia,serif;color:#754c50;margin:0}
+.ownerScreenTitle p{font-size:12px;color:#927477;margin:8px 0}
+.ownerScreenPage .officialGallery{min-height:75vh}
+@media(max-width:600px){.ownerScreenHeader{padding:14px 5%}}
