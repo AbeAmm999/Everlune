@@ -28,6 +28,10 @@ export default function DashboardPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [officialEventId, setOfficialEventId] = useState("");
+  const [officialPhotos, setOfficialPhotos] = useState<any[]>([]);
+  const [photographerUrl, setPhotographerUrl] = useState("");
+  const [photographerLinkId, setPhotographerLinkId] = useState("");
 
   async function loadEvents() {
     if (!supabase) return;
@@ -129,6 +133,87 @@ export default function DashboardPage() {
     } finally { setWorkingId(""); }
   }
 
+
+  async function loadOfficial(eventItem: EventItem) {
+    if (!supabase) return;
+    if (officialEventId === eventItem.id) { setOfficialEventId(""); setOfficialPhotos([]); return; }
+    setOfficialEventId(eventItem.id); setPhotographerUrl(""); setMessage("");
+    const { data, error } = await supabase.from("official_gallery_photos")
+      .select("id,event_id,storage_path,file_name,content_type,file_size,caption,sort_order,is_published,source")
+      .eq("event_id", eventItem.id).order("sort_order").order("created_at");
+    if (error) { setMessage("Could not load the official gallery."); return; }
+    const rows = await Promise.all((data || []).map(async photo => {
+      const { data: signed } = await supabase!.storage.from("everlune-official-gallery").createSignedUrl(photo.storage_path, 300);
+      return { ...photo, previewUrl: signed?.signedUrl || "" };
+    }));
+    setOfficialPhotos(rows);
+  }
+
+  async function uploadOfficial(eventItem: EventItem, files: FileList | null) {
+    if (!supabase || !files?.length) return;
+    const selected = Array.from(files);
+    if (selected.some(file => file.size > 250 * 1024 * 1024)) { setMessage("Each official file must be 250 MB or smaller."); return; }
+    setWorkingId(eventItem.id); setMessage("");
+    try {
+      for (const file of selected) {
+        const extension = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
+        const path = eventItem.id + "/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await supabase.storage.from("everlune-official-gallery")
+          .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+        if (uploadError) throw uploadError;
+        const { error: rowError } = await supabase.from("official_gallery_photos").insert({
+          event_id: eventItem.id, storage_path: path, file_name: file.name,
+          content_type: file.type || "application/octet-stream", file_size: file.size,
+          source: "owner", is_published: false,
+        });
+        if (rowError) { await supabase.storage.from("everlune-official-gallery").remove([path]); throw rowError; }
+      }
+      setMessage("Original files uploaded. Publish selected photos when ready.");
+      await loadOfficial(eventItem);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Official upload failed.");
+    } finally { setWorkingId(""); }
+  }
+
+  async function updateOfficial(photo: any, changes: Record<string, unknown>) {
+    if (!supabase) return;
+    const { error } = await supabase.from("official_gallery_photos").update(changes).eq("id", photo.id);
+    if (error) { setMessage("Could not update this official photo."); return; }
+    setOfficialPhotos(current => current.map(item => item.id === photo.id ? { ...item, ...changes } : item));
+  }
+
+  async function deleteOfficial(photo: any) {
+    if (!supabase || !window.confirm("Remove this official file? This only removes the selected gallery file, not guest submissions.")) return;
+    const { error } = await supabase.from("official_gallery_photos").delete().eq("id", photo.id);
+    if (error) { setMessage("Could not remove this file."); return; }
+    await supabase.storage.from("everlune-official-gallery").remove([photo.storage_path]);
+    setOfficialPhotos(current => current.filter(item => item.id !== photo.id));
+  }
+
+  async function createPhotographerLink(eventItem: EventItem) {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/functions/v1/everlune-official-gallery", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (data.session?.access_token || "") },
+      body: JSON.stringify({ action: "create-link", eventId: eventItem.id }),
+    });
+    const result = await response.json();
+    if (!response.ok) { setMessage(result.error || "Could not create photographer link."); return; }
+    setPhotographerUrl(result.url); setPhotographerLinkId(result.id);
+    setMessage("Photographer link created. It expires in 7 days.");
+  }
+
+  async function revokePhotographerLink(eventItem: EventItem) {
+    if (!supabase || !photographerLinkId) return;
+    const { data } = await supabase.auth.getSession();
+    const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/functions/v1/everlune-official-gallery", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (data.session?.access_token || "") },
+      body: JSON.stringify({ action: "revoke-link", eventId: eventItem.id, linkId: photographerLinkId }),
+    });
+    const result = await response.json();
+    if (!response.ok) { setMessage(result.error || "Could not revoke photographer link."); return; }
+    setPhotographerUrl(""); setPhotographerLinkId(""); setMessage("Photographer link revoked.");
+  }
 
   async function archiveEvent(eventItem: EventItem) {
     if (!supabase) return;
@@ -261,6 +346,34 @@ export default function DashboardPage() {
                   </>}
                 </section>
               )}
+              {!item.archived_at && <section className="officialManager">
+                <button type="button" className="reviewToggle" onClick={() => loadOfficial(item)}>
+                  {officialEventId === item.id ? "Close official gallery manager" : "Manage official wedding gallery"}
+                </button>
+                {officialEventId === item.id && <>
+                  <p className="officialManagerIntro">Separate from guest submissions. Original files are stored without compression; each file is limited to 250 MB.</p>
+                  <label className="officialUploadLabel">Upload official photos in bulk
+                    <input type="file" multiple accept="image/*,.raw,.cr2,.cr3,.nef,.arw,.dng,.tif,.tiff,.heic,.heif" disabled={workingId === item.id} onChange={e => { void uploadOfficial(item, e.target.files); e.currentTarget.value = ""; }} />
+                  </label>
+                  <div className="officialManagerActions">
+                    <button type="button" onClick={() => createPhotographerLink(item)}>Create photographer upload link (7 days)</button>
+                    {photographerLinkId && <button type="button" onClick={() => revokePhotographerLink(item)}>Revoke link</button>}
+                  </div>
+                  {photographerUrl && <div className="photographerShare"><a href={photographerUrl} target="_blank" rel="noreferrer">{photographerUrl}</a><button type="button" onClick={() => { navigator.clipboard.writeText(photographerUrl); setMessage("Photographer link copied."); }}>Copy link</button></div>}
+                  {officialPhotos.length === 0 ? <p className="moderationEmpty">No official photos uploaded yet.</p> : officialPhotos.map((photo, index) => <article className="officialPhotoRow" key={photo.id}>
+                    {photo.previewUrl && photo.content_type?.startsWith("image/") && !/raw|tiff|heic/i.test(photo.content_type) ? <img src={photo.previewUrl} alt={photo.file_name} /> : <div className="officialFileIcon">📷</div>}
+                    <div className="officialPhotoDetails"><strong>{photo.file_name}</strong><small>{(Number(photo.file_size || 0) / 1048576).toFixed(1)} MB · {photo.source} · {photo.is_published ? "Published" : "Pending"}</small>
+                    <input aria-label="Photo caption" placeholder="Caption (optional)" defaultValue={photo.caption || ""} onBlur={e => { if (e.target.value !== (photo.caption || "")) void updateOfficial(photo, { caption: e.target.value }); }} />
+                    </div>
+                    <div className="officialPhotoButtons">
+                      <button type="button" onClick={() => updateOfficial(photo, { is_published: !photo.is_published })}>{photo.is_published ? "Unpublish" : "Publish"}</button>
+                      <button type="button" disabled={index === 0} onClick={() => { const previous = officialPhotos[index - 1]; void updateOfficial(photo, { sort_order: previous.sort_order - 1 }); }}>↑</button>
+                      <button type="button" disabled={index === officialPhotos.length - 1} onClick={() => { const next = officialPhotos[index + 1]; void updateOfficial(photo, { sort_order: next.sort_order + 1 }); }}>↓</button>
+                      <button type="button" onClick={() => deleteOfficial(photo)}>Remove</button>
+                    </div>
+                  </article>)}
+                </>}
+              </section>}
               {!item.archived_at && <><label className="recipientLabel">Email address to receive the ZIP collection
                 <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
               </label>
