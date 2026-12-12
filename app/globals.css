@@ -192,3 +192,8 @@
 .uploadProgressFill{height:100%;background:#987074;border-radius:20px;transition:width .18s ease}
 .uploadProgressPanel p{margin:0 0 5px;font-size:11px;overflow-wrap:anywhere;color:#754c50}
 .uploadProgressPanel small{font-size:10px;line-height:1.5;color:#927477}
+
+
+.officialGuestbookShortcut{margin:14px 0;padding:12px;background:#fff;border:1px solid #efdfda}
+.officialGuestbookShortcut a{display:block;padding:12px 14px;background:#754c50;color:#fff;text-align:center;text-decoration:none;font-size:12px;letter-spacing:.02em}
+.officialGuestbookShortcut a:hover{background:#624044}
