@@ -6,6 +6,7 @@ import { Camera, Heart, Languages, Menu, MessageCircle, QrCode, Sparkles, ArrowR
 const weddingPhotos = {
   hero: "/everlune-wedding-hero.jpg",
   memoryOne: "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85",
+  madeOfMoments: "/everlune-made-of-moments.webp",
   memoryTwo: "https://images.unsplash.com/photo-1783579084822-14f4182ee2ba?auto=format&fit=crop&w=1200&q=85"
 };
 
@@ -81,7 +82,7 @@ export default function Home() {
         </div>
         <div className="heroVisual">
           <div className="photo photo-main" role="img" aria-label="Wedding couple beneath a floral arch" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c45),url("${weddingPhotos.hero}")` }}><div className="photoLabel">THE BEGINNING OF FOREVER</div></div>
-          <div className="photo photo-small" role="img" aria-label="Wedding rings on a floral setting" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c50),url("${weddingPhotos.memoryOne}")`, backgroundPosition: "center" }}><span>♡</span><small>made of moments</small></div>
+          <div className="photo photo-small" role="img" aria-label="Wedding rings on a floral setting" style={{ backgroundImage: `linear-gradient(180deg,#5a3c3c20,#5a3c3c50),url("${weddingPhotos.madeOfMoments}")`, backgroundPosition: "center" }}><span>♡</span><small>made of moments</small></div>
           <div className="floating-card"><QrCode size={20}/><div><b>One little scan</b><small>So many memories</small></div></div>
           <div className="sparkle sparkle-one">✳</div><div className="sparkle sparkle-two">✧</div>
         </div>
