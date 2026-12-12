@@ -133,3 +133,5 @@
 .liveAudioPreview small{display:block;margin-top:9px;color:#927477;font-size:11px}
 @keyframes audioPulse{from{transform:scaleY(.45);opacity:.55}to{transform:scaleY(1.5);opacity:1}}
 @media(prefers-reduced-motion:reduce){.audioWaveform span{animation:none;height:16px}}
+
+.fileAttachmentPreview{text-align:center}.fileAttachmentIcon{font-size:38px;margin:8px}.fileAttachmentPreview strong,.fileAttachmentPreview small{display:block;overflow-wrap:anywhere;color:#754c50}.fileAttachmentPreview small{font-size:11px;color:#927477;margin-top:6px}.galleryFileCard{min-height:180px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#754c50;background:#fbf4f1;text-align:center;overflow-wrap:anywhere}.galleryFileCard span{font-size:38px}.galleryFileCard small{font-size:11px;color:#927477}.moderationFile{display:block;padding:18px;background:#fbf4f1;color:#754c50;overflow-wrap:anywhere;font-size:13px}
