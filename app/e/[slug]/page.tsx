@@ -1,11 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type EventData = { id: string; title: string; event_date: string | null; venue: string | null; welcome_message: string | null };
 type Entry = { id: string; guest_name: string; message: string; created_at: string };
-type Photo = { id: string; caption: string | null; created_at: string; image_url: string };
+type GuestMedia = { id: string; caption: string | null; created_at: string; media_type: "image" | "video" | "audio"; media_url: string };
 
 const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -13,14 +13,28 @@ const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export default function GuestbookPage({ params }: { params: { slug: string } }) {
   const [event, setEvent] = useState<EventData | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [mediaItems, setMediaItems] = useState<GuestMedia[]>([]);
   const [guestName, setGuestName] = useState("");
   const [message, setMessage] = useState("");
   const [caption, setCaption] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
+  const [recordingFile, setRecordingFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [recordingKind, setRecordingKind] = useState<"video" | "audio" | "">("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<BlobPart[]>([]);
+
+  useEffect(() => {
+    const file = photo || recordingFile;
+    if (!file) { setPreviewUrl(""); return; }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo, recordingFile]);
 
   async function loadGuestbook() {
     if (!apiUrl || !publicKey) { setStatus("Guestbook service is not configured yet."); setLoading(false); return; }
@@ -30,13 +44,68 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "This guestbook is unavailable.");
-      setEvent(result.event); setEntries(result.entries || []); setPhotos(result.photos || []);
+      setEvent(result.event); setEntries(result.entries || []); setMediaItems(result.media || []);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not load this guestbook.");
     } finally { setLoading(false); }
   }
 
   useEffect(() => { loadGuestbook(); }, [params.slug]);
+
+  async function startRecording(kind: "video" | "audio") {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setStatus("Recording is not supported by this browser. You can still take or upload a photo.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(
+        kind === "video" ? { video: { facingMode: "environment" }, audio: true } : { audio: true }
+      );
+      const candidates = kind === "video"
+        ? ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+        : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      streamRef.current = stream;
+      chunksRef.current = [];
+      recorderRef.current = recorder;
+      setRecordingKind(kind);
+      setStatus(kind === "video" ? "Recording video. Tap Stop recording when finished." : "Recording audio. Tap Stop recording when finished.");
+      recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        const rawType = recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm");
+        const contentType = rawType.split(";")[0];
+        const blob = new Blob(chunksRef.current, { type: contentType });
+        if (blob.size > 0) {
+          const extension = contentType === "video/mp4" ? "mp4" : contentType === "audio/mp4" ? "m4a" : contentType === "audio/ogg" ? "ogg" : "webm";
+          setRecordingFile(new File([blob], "everlune-" + kind + "-" + Date.now() + "." + extension, { type: contentType }));
+          setPhoto(null);
+          setStatus("Recording ready. Preview it before submitting.");
+        } else {
+          setStatus("No recording was captured. Please try again.");
+        }
+        stream.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        setRecordingKind("");
+      };
+      recorder.start();
+    } catch {
+      setStatus("Camera or microphone permission was denied or unavailable. Allow access in your browser settings and try again.");
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      setRecordingKind("");
+    }
+  }
+
+  function stopRecording() {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+  }
+
+  useEffect(() => () => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
 
   async function submitMemory(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,6 +116,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
     const honeypot = e.currentTarget.elements.namedItem("website") as HTMLInputElement | null;
     form.set("website", honeypot?.value || "");
     if (photo) form.set("photo", photo);
+    else if (recordingFile) form.set("media", recordingFile);
     try {
       const response = await fetch(apiUrl + "/functions/v1/everlune-guestbook?slug=" + encodeURIComponent(params.slug), {
         method: "POST", headers: { apikey: publicKey }, body: form,
@@ -54,9 +124,10 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not send your memory.");
       setStatus(result.message || "Thank you for sharing your memory.");
-      setGuestName(""); setMessage(""); setCaption(""); setPhoto(null);
+      setGuestName(""); setMessage(""); setCaption(""); setPhoto(null); setRecordingFile(null);
       const input = document.getElementById("guest-photo") as HTMLInputElement | null;
       if (input) input.value = "";
+      await loadGuestbook();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not send your memory.");
     } finally { setSending(false); }
@@ -77,22 +148,36 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       <section className="guestContent">
         <div className="guestCard">
           <div className="eyebrow">SHARE A MEMORY</div><h2>Leave a little love</h2>
-          <p className="guestMuted">Write a wish and, if you like, add a photo from the day.</p>
+          <p className="guestMuted">Write a wish, take an instant photo, or record a short video or voice message.</p>
           <form className="guestForm" onSubmit={submitMemory}>
             <label>Your name<input required maxLength={100} value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="Your name" /></label>
-            <label>Your message<textarea required maxLength={2000} rows={5} value={message} onChange={e => setMessage(e.target.value)} placeholder="Write your wishes here..." /></label>
-            <label>Photo (optional)<input id="guest-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
-            <label>Photo caption (optional)<input maxLength={300} value={caption} onChange={e => setCaption(e.target.value)} placeholder="Add a short caption" /></label>
+            <label>Your message<textarea maxLength={2000} rows={5} value={message} onChange={e => setMessage(e.target.value)} placeholder="Write your wishes here... (optional when attaching media)" required={!photo && !recordingFile} /></label>
+            <div className="guestMediaActions">
+              <label className="mediaActionButton">📸 Take a photo<input id="guest-photo" className="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e => { setPhoto(e.target.files?.[0] || null); setRecordingFile(null); }} /></label>
+              {recordingKind ? <button type="button" className="mediaActionButton recordingActive" onClick={stopRecording}>■ Stop recording</button> : <>
+                <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("video")}>🎥 Record video</button>
+                <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("audio")}>🎙️ Record audio</button>
+              </>}
+            </div>
+            {(photo || recordingFile) && previewUrl && <div className="guestMediaPreview">
+              <p>{photo ? "Photo preview" : "Recording preview"}</p>
+              {photo ? <img src={previewUrl} alt="Your photo preview" /> : recordingFile?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <audio src={previewUrl} controls />}
+              <button type="button" className="removeMediaButton" onClick={() => { setPhoto(null); setRecordingFile(null); const input = document.getElementById("guest-photo") as HTMLInputElement | null; if (input) input.value = ""; }}>Remove attachment</button>
+            </div>}
+            <label>Caption (optional)<input maxLength={300} value={caption} onChange={e => setCaption(e.target.value)} placeholder="Add a short caption" /></label>
             <div className="guestHoneypot" aria-hidden="true"><label>Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label></div>
-            <button className="button guestSubmit" disabled={sending}>{sending ? "Sending..." : "Send my memory"}</button>
+            <button className="button guestSubmit" disabled={sending || !!recordingKind}>{sending ? "Sending..." : "Share my memory"}</button>
           </form>
           {status && <p className="guestStatus" role="status">{status}</p>}
-          <p className="guestPrivacy">Your message and photo will appear after the event owner approves them.</p>
+          <p className="guestPrivacy">Your message, photo, video or audio will be published automatically when submitted. Please share only memories you are comfortable making visible to everyone with this guestbook link.</p>
         </div>
       </section>
-      {(photos.length > 0 || entries.length > 0) && <section className="guestMemories">
+      {(mediaItems.length > 0 || entries.length > 0) && <section className="guestMemories">
         <div className="eyebrow centered">SHARED WITH LOVE</div><h2>Memories from the day</h2>
-        {photos.length > 0 && <div className="guestPhotoGrid">{photos.map(item => <figure key={item.id}><img src={item.image_url} alt={item.caption || "A shared event memory"} />{item.caption && <figcaption>{item.caption}</figcaption>}</figure>)}</div>}
+        {mediaItems.length > 0 && <div className="guestPhotoGrid">{mediaItems.map(item => <figure key={item.id}>
+          {item.media_type === "video" ? <video src={item.media_url} controls playsInline /> : item.media_type === "audio" ? <audio src={item.media_url} controls /> : <img src={item.media_url} alt={item.caption || "A shared event memory"} />}
+          {item.caption && <figcaption>{item.caption}</figcaption>}
+        </figure>)}</div>}
         {entries.length > 0 && <div className="guestEntryGrid">{entries.map(item => <article key={item.id}><p>“{item.message}”</p><strong>{item.guest_name}</strong></article>)}</div>}
       </section>}
       <footer className="guestFooter"><Link className="wordmark" href="/">Everlune<span>.</span></Link><p>Every Moment, A Beautiful Memory.</p></footer>
