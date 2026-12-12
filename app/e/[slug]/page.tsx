@@ -21,6 +21,8 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
   const [recordingFile, setRecordingFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [recordingKind, setRecordingKind] = useState<"video" | "audio" | "">("");
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -35,6 +37,13 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [photo, recordingFile]);
+
+  useEffect(() => {
+    if (cameraPreviewRef.current && cameraStream) {
+      cameraPreviewRef.current.srcObject = cameraStream;
+      void cameraPreviewRef.current.play().catch(() => {});
+    }
+  }, [cameraStream, recordingKind]);
 
   async function loadGuestbook() {
     if (!apiUrl || !publicKey) { setStatus("Guestbook service is not configured yet."); setLoading(false); return; }
@@ -67,6 +76,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       streamRef.current = stream;
+      if (kind === "video") setCameraStream(stream);
       chunksRef.current = [];
       recorderRef.current = recorder;
       setRecordingKind(kind);
@@ -86,6 +96,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
         }
         stream.getTracks().forEach(track => track.stop());
         streamRef.current = null;
+        setCameraStream(null);
         recorderRef.current = null;
         setRecordingKind("");
       };
@@ -94,6 +105,7 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
       setStatus("Camera or microphone permission was denied or unavailable. Allow access in your browser settings and try again.");
       streamRef.current?.getTracks().forEach(track => track.stop());
       streamRef.current = null;
+      setCameraStream(null);
       setRecordingKind("");
     }
   }
@@ -159,6 +171,11 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
                 <button type="button" className="mediaActionButton" disabled={sending} onClick={() => startRecording("audio")}>🎙️ Record audio</button>
               </>}
             </div>
+            {recordingKind === "video" && cameraStream && <div className="guestMediaPreview liveCameraPreview">
+              <p>Live camera preview</p>
+              <video ref={cameraPreviewRef} autoPlay muted playsInline />
+              <span className="liveRecordingLabel">● Recording in progress</span>
+            </div>}
             {(photo || recordingFile) && previewUrl && <div className="guestMediaPreview">
               <p>{photo ? "Photo preview" : "Recording preview"}</p>
               {photo ? <img src={previewUrl} alt="Your photo preview" /> : recordingFile?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <audio src={previewUrl} controls />}
