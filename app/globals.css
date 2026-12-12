@@ -102,3 +102,19 @@
 .guestFooter .wordmark{font-size:28px}
 .guestFooter p{font:italic 13px Georgia,serif;color:#927477;margin:8px 0 0}
 @media(max-width:600px){.guestHeader{padding:0 5%}.guestHeader>span{font-size:7px;letter-spacing:1px}.guestHero{padding:58px 18px}.guestCard{padding:25px 20px}.guestMemories{padding:35px 5% 60px}}
+
+
+/* Guest camera, video and audio capture */
+.guestMediaActions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px}
+.mediaActionButton{position:relative;display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:11px 14px;border:1px solid #d9c0b8;background:#fbf4f1;color:#754c50;font-size:12px!important;cursor:pointer}
+.mediaActionButton:disabled{opacity:.55;cursor:not-allowed}
+.mediaFileInput{position:absolute!important;width:1px!important;height:1px!important;opacity:0;overflow:hidden;clip:rect(0,0,0,0);padding:0!important;border:0!important}
+.recordingActive{background:#754c50;color:#fff;border-color:#754c50}
+.guestMediaPreview{padding:14px;background:#fbf4f1;border:1px solid #efdfda}
+.guestMediaPreview>p{font-size:12px;color:#754c50;margin-bottom:10px}
+.guestMediaPreview img,.guestMediaPreview video{display:block;width:100%;max-height:360px;object-fit:contain;background:#211b1b}
+.guestMediaPreview audio,.moderationAudio{display:block;width:100%;margin:10px 0}
+.removeMediaButton{margin-top:12px;padding:8px 11px;border:1px solid #d9c0b8;background:#fff;color:#754c50;font-size:11px;cursor:pointer}
+.guestPhotoGrid video{width:100%;height:260px;object-fit:cover;display:block;background:#211b1b}
+.guestPhotoGrid audio{width:100%;display:block;margin:22px 0}
+.moderationPhoto{background:#211b1b}
