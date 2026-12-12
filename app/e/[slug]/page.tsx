@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import OfficialGallery from "../../components/OfficialGallery";
 
 type EventData = { id: string; title: string; event_date: string | null; venue: string | null; welcome_message: string | null };
 type Entry = { id: string; guest_name: string; message: string; created_at: string };
@@ -354,7 +353,6 @@ export default function GuestbookPage({ params }: { params: { slug: string } }) 
           <p className="guestPrivacy">Your message, photo, video or audio will be published automatically when submitted. Please share only memories you are comfortable making visible to everyone with this guestbook link.</p>
         </div>
       </section>
-      <OfficialGallery slug={params.slug} />
       {(mediaItems.length > 0 || entries.length > 0) && <section className="guestMemories">
         <div className="eyebrow centered">SHARED WITH LOVE</div><h2>Memories from the day</h2>
         {mediaItems.length > 0 && <div className="guestPhotoGrid">{mediaItems.map(item => <figure key={item.id}>
