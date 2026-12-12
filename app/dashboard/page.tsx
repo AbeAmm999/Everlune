@@ -346,15 +346,15 @@ export default function DashboardPage() {
         <div className="eyebrow">YOUR PRIVATE WORKSPACE</div>
         <h1>Event dashboard</h1>
         <p className="dashboardIntro">Create and manage your wedding guestbook collections.</p>
-        <section className="dashboardPanel">
-          <h2>Create an event</h2>
+        <section className="dashboardPanel createEventPanel">
+          <div className="dashboardPanelHeading"><div><span className="eventCardEyebrow">GET STARTED</span><h2>Create an event</h2><p>Add the couple and wedding details to start a guestbook.</p></div></div>
           <form className="eventCreateForm" onSubmit={createEvent}>
             <label>Event or couple name<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Aisha & Daniel" /></label>
             <div className="eventFormGrid">
               <label>Event date<input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} /></label>
-              <label>Venue<input value={venue} onChange={e => setVenue(e.target.value)} placeholder="Venue (optional)" /></label>
+              <label>Venue <span className="optionalLabel">Optional</span><input value={venue} onChange={e => setVenue(e.target.value)} placeholder="Add venue" /></label>
             </div>
-            <button className="button" disabled={busy}>{busy ? "Creating..." : "Create event"}</button>
+            <button className="button" disabled={busy}>{busy ? "Creating event..." : "Create event"}</button>
           </form>
         </section>
         <section className="eventListSection">
@@ -369,8 +369,7 @@ export default function DashboardPage() {
             : events.filter(item => showArchived ? !!item.archived_at : !item.archived_at).map(item => (
             <article className="eventCard" key={item.id}>
               <div className="eventCardTop">
-                <div><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
-                <span className="eventStatus">{item.is_published ? "Published" : "Draft"}</span>
+                <div className="eventCardIdentity"><span className="eventCardEyebrow">WEDDING EVENT</span><h3>{item.title}</h3><p>{[item.event_date, item.venue].filter(Boolean).join(" · ") || "Date and venue not set"}</p></div>
               </div>
               <section className="publishPanel">
                 <div className="dashboardSectionHeading">
@@ -393,9 +392,8 @@ export default function DashboardPage() {
                   </div>
                 </div>}
               </section>
-              {!item.archived_at && <button className="reviewToggle" onClick={() => loadReview(item)}>
-                {reviewingId === item.id ? "Close moderation" : "Review guest submissions"}
-              </button>}
+              {!item.archived_at && <details className="dashboardDisclosure" open={reviewingId === item.id}>
+                <summary onClick={e => { e.preventDefault(); void loadReview(item); }}>Review guest submissions <span>Manage guest messages and uploads</span></summary>
               {reviewingId === item.id && (
                 <section className="moderationPanel">
                   {reviewBusy ? <p>Loading submissions...</p> : <>
@@ -427,10 +425,9 @@ export default function DashboardPage() {
                   </>}
                 </section>
               )}
-              {!item.archived_at && <section className="officialManager">
-                <button type="button" className="reviewToggle" onClick={() => loadOfficial(item)}>
-                  {officialEventId === item.id ? "Close official gallery manager" : "Manage official wedding gallery"}
-                </button>
+              </details>}
+              {!item.archived_at && <details className="dashboardDisclosure" open={officialEventId === item.id}>
+                <summary onClick={e => { e.preventDefault(); void loadOfficial(item); }}>Official wedding gallery <span>Upload and arrange the couple’s selected photos</span></summary>
                 {officialEventId === item.id && <>
                   <p className="officialManagerIntro">Separate from guest submissions. Original files are stored without compression; each file is limited to 50 MB.</p>
                   <label className="officialUploadLabel">Upload official photos in bulk
@@ -465,20 +462,19 @@ export default function DashboardPage() {
                     </div>
                   </article>)}
                 </>}
-              </section>}
-              {!item.archived_at && <section className="zipPanel">
-                <div className="dashboardSectionHeading">
-                  <div><span className="dashboardSectionEyebrow">PHOTO DELIVERY</span><h4>Send photo ZIP</h4><p>Create a ZIP containing approved guest photos only, then email it to the couple.</p></div>
-                  <span className="zipIcon" aria-hidden="true">ZIP</span>
+              </details>}
+              {!item.archived_at && <details className="dashboardDisclosure zipDisclosure">
+                <summary>Send photo ZIP <span>Prepare and email approved guest photos only</span></summary>
+                <div className="zipPanel">
+                  <label className="recipientLabel">Recipient email address
+                    <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
+                  </label>
+                  <button type="button" className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
+                    {workingId === item.id ? "Preparing photo ZIP..." : "Create photo ZIP & email"}
+                  </button>
+                  <p className="exportHint">ZIP contains approved guest photos only. It does not change the event’s publish status.</p>
                 </div>
-                <label className="recipientLabel">Recipient email address
-                  <input type="email" value={emails[item.id] ?? item.recipient_email ?? ""} onChange={e => setEmails(current => ({ ...current, [item.id]: e.target.value }))} placeholder="couple@example.com" />
-                </label>
-                <button type="button" className="button exportButton" disabled={workingId === item.id} onClick={() => sendCollection(item)}>
-                  {workingId === item.id ? "Preparing photo ZIP..." : "Create photo ZIP & email"}
-                </button>
-                <p className="exportHint">Only approved image files are included. Publishing or unpublishing the guestbook is a separate action and is not changed by this.</p>
-              </section>}
+              </details>}
             </article>
           ))}
         </section>

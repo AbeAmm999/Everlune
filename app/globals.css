@@ -250,3 +250,73 @@
 .zipPanel .exportButton{min-height:46px;width:100%;border-radius:4px;font-size:12px;font-weight:600}
 .zipPanel .exportHint{margin-top:12px;line-height:1.7}
 @media(max-width:560px){.publishPanel,.zipPanel{padding:17px;margin:15px 0 18px}.dashboardSectionHeading h4{font-size:20px}.guestLinkPanel{align-items:flex-start}.guestLinkActions{width:100%}.guestOpenLink,.guestCopyButton{flex:1;justify-content:center;text-align:center}.publishActions .publishButton{flex:1}.eventCard{border-radius:8px}}
+
+/* Everlune dashboard — calm, compact and mobile-first */
+.dashboardPage{background:#faf7f5;color:#49383a}
+.dashboardHeader{height:72px;padding:0 max(22px,calc((100% - 1040px)/2));background:#fff;border-bottom:1px solid #eee5e1}
+.dashboardSignOut{border-radius:5px;padding:9px 14px;font-size:12px;transition:.18s}
+.dashboardSignOut:hover{background:#fbf2ef}
+.dashboardContent{width:min(100% - 36px,900px);padding:42px 0 72px}
+.dashboardContent>.eyebrow{font-size:9px;letter-spacing:2px;color:#a17c79}
+.dashboardContent>h1{font:clamp(34px,6vw,48px) Georgia,serif;letter-spacing:-.7px;color:#754c50;margin:10px 0}
+.dashboardIntro{font-size:13px;line-height:1.7;margin:0 0 27px}
+.dashboardPanel,.eventCard{border:1px solid #eee3df;border-radius:9px;background:#fff;box-shadow:0 5px 22px #65464a08}
+.dashboardPanel{padding:23px;margin-bottom:30px}
+.dashboardPanelHeading h2{font:23px Georgia,serif;color:#754c50;margin:5px 0}
+.dashboardPanelHeading p{font-size:12px;color:#927477;margin:0 0 17px;line-height:1.6}
+.eventCardTop{margin:0 0 17px;padding:0;display:block}
+.eventCardIdentity{display:grid;gap:5px}
+.eventCardEyebrow{font-size:9px;letter-spacing:1.6px;font-weight:700;color:#a17c79}
+.eventCardTop h3{font:24px Georgia,serif;color:#754c50;margin:0}
+.eventCardTop p{font-size:12px;color:#927477;margin:0}
+.eventCard{padding:21px;margin-bottom:16px}
+.eventListSection>.eventCardTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.eventListSection>.eventCardTop h2{font:24px Georgia,serif;color:#754c50;margin:0}
+.eventListSection>.eventCardTop .reviewToggle{width:auto;margin:0;padding:9px 12px;border-radius:5px;text-align:center;font-size:11px}
+.eventCreateForm{gap:13px}
+.eventCreateForm label,.recipientLabel{font-size:11px;font-weight:600;letter-spacing:.1px}
+.eventCreateForm input,.recipientLabel input{min-height:44px;padding:11px 12px;border:1px solid #e7dcd8;border-radius:5px;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s}
+.eventCreateForm input:focus,.recipientLabel input:focus{border-color:#a98282;box-shadow:0 0 0 3px #a9828218}
+.eventFormGrid{gap:12px}
+.optionalLabel{font-weight:400;color:#a18b88}
+.eventCreateForm .button,.zipPanel .exportButton{min-height:44px;padding:12px 17px;border-radius:5px;font-size:12px;font-weight:600}
+.eventCreateForm .button{margin-top:3px}
+.publishPanel{margin:0 0 12px;padding:17px;border:1px solid #eee4e0;border-radius:7px;background:#fdfaf9;box-shadow:none}
+.dashboardSectionHeading{margin-bottom:12px}
+.dashboardSectionHeading h4{font:19px Georgia,serif;margin:4px 0;color:#754c50}
+.dashboardSectionHeading p{font-size:11px}
+.publishActions{margin:12px 0 0;gap:8px}
+.publishButton{border-radius:5px;font-size:11px;min-height:39px}
+.guestLinkPanel{border-radius:6px;padding:12px;margin-top:12px}
+.guestLinkPanel strong{font:15px Georgia,serif}
+.guestLinkPanel span{font-size:10px}
+.guestOpenLink,.guestCopyButton{border-radius:5px;font-size:10px}
+.dashboardDisclosure{margin:9px 0;border:1px solid #eee3df;border-radius:6px;background:#fff;overflow:hidden}
+.dashboardDisclosure>summary{position:relative;list-style:none;cursor:pointer;padding:14px 42px 14px 15px;color:#754c50;font-size:12px;font-weight:600}
+.dashboardDisclosure>summary::-webkit-details-marker{display:none}
+.dashboardDisclosure>summary:after{content:"＋";position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:17px;font-weight:400;color:#a17c79}
+.dashboardDisclosure[open]>summary:after{content:"−"}
+.dashboardDisclosure>summary span{display:block;margin-top:4px;font-size:10px;font-weight:400;color:#927477;line-height:1.5}
+.dashboardDisclosure[open]>summary{border-bottom:1px solid #f0e6e2;background:#fdfaf9}
+.dashboardDisclosure .moderationPanel{border:0;border-radius:0;margin:0;padding:15px;background:#fff}
+.dashboardDisclosure .officialManagerIntro{padding-top:14px}
+.dashboardDisclosure .officialUploadLabel,.dashboardDisclosure .officialPhotoRow,.dashboardDisclosure .uploadProgressPanel,.dashboardDisclosure .officialManagerActions,.dashboardDisclosure .photographerShare,.dashboardDisclosure .officialGuestbookShortcut{margin-left:14px;margin-right:14px}
+.zipPanel{margin:0;padding:15px;border:0;border-radius:0;box-shadow:none;background:#fff}
+.zipPanel .recipientLabel{margin:0 0 12px}
+.zipPanel .exportHint{font-size:10px;margin:9px 0 0}
+.dashboardEmpty{border:1px dashed #e4d4cf;border-radius:7px;background:#fff;padding:22px}
+.dashboardMessage{position:sticky;bottom:12px;margin-top:18px;border:1px solid #ecdcd6;border-radius:6px;background:#fff;box-shadow:0 5px 20px #65464a12}
+@media(max-width:560px){
+ .dashboardHeader{height:64px;padding:0 18px}
+ .dashboardContent{width:calc(100% - 28px);padding:30px 0 55px}
+ .dashboardContent>h1{font-size:36px}
+ .dashboardPanel{padding:17px;margin-bottom:22px}
+ .eventCard{padding:16px}
+ .eventListSection>.eventCardTop{align-items:flex-start}
+ .eventListSection>.eventCardTop h2{font-size:21px}
+ .eventListSection>.eventCardTop .reviewToggle{max-width:145px;white-space:normal;line-height:1.35}
+ .eventCardTop h3{font-size:22px}
+ .publishPanel{padding:14px}
+ .publishActions .publishButton{flex:1}
+ .dashboardDisclosure>summary{padding:13px 38px 13px 13px}
+}
