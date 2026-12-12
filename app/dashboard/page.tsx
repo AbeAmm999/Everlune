@@ -163,7 +163,7 @@ export default function DashboardPage() {
     const encodedPath = path.split("/").map(segment => encodeURIComponent(segment)).join("/");
     await new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", baseUrl.replace(/\\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath);
+      xhr.open("POST", baseUrl.replace(/\/+$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath);
       xhr.setRequestHeader("apikey", apiKey);
       xhr.setRequestHeader("Authorization", "Bearer " + accessToken);
       xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
