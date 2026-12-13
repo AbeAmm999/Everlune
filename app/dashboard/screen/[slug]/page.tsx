@@ -12,6 +12,7 @@ export default function OwnerWeddingScreenPage() {
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [eventTitle, setEventTitle] = useState("");
+  const [eventId, setEventId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -31,6 +32,7 @@ export default function OwnerWeddingScreenPage() {
         return;
       }
       setEventTitle(event.title);
+      setEventId(event.id);
       setAllowed(true);
       setChecking(false);
     }
@@ -44,6 +46,6 @@ export default function OwnerWeddingScreenPage() {
   return <main className="ownerScreenPage">
     <header className="ownerScreenHeader"><span>EVERLUNE · OWNER DISPLAY</span><Link href="/dashboard">Back to dashboard</Link></header>
     <div className="ownerScreenTitle"><h1>{eventTitle}</h1><p>Private wedding slideshow screen</p></div>
-    <OfficialGallery slug={params.slug} />
+    <OfficialGallery slug={params.slug} eventId={eventId} />
   </main>;
 }
