@@ -10,7 +10,7 @@ type EventItem = {
   venue: string | null; recipient_email: string | null; is_published: boolean; archived_at: string | null;
 };
 type Entry = { id: string; event_id: string; guest_name: string; message: string; created_at: string; moderation_status: string };
-type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; media_type: "image" | "video" | "audio" | "file"; content_type: string | null; file_size: number | null; file_name?: string | null; previewUrl?: string };
+type Photo = { id: string; event_id: string; storage_path: string; caption: string | null; created_at: string; moderation_status: string; media_type: "image" | "video" | "audio" | "file"; content_type: string | null; file_size: number | null; file_name?: string | null; category: "love_story" | "wedding_day" | "guest_memories"; previewUrl?: string };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -85,7 +85,7 @@ export default function DashboardPage() {
     const [{ data: entryData, error: entryError }, { data: photoData, error: photoError }] = await Promise.all([
       supabase.from("guestbook_entries").select("id,event_id,guest_name,message,created_at,moderation_status")
         .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
-      supabase.from("guest_photos").select("id,event_id,storage_path,caption,created_at,moderation_status,media_type,content_type,file_size,file_name")
+      supabase.from("guest_photos").select("id,event_id,storage_path,caption,created_at,moderation_status,media_type,content_type,file_size,file_name,category")
         .eq("event_id", eventItem.id).order("created_at", { ascending: false }),
     ]);
     if (entryError || photoError) setMessage("Could not load submissions. Please try again.");
@@ -111,6 +111,14 @@ export default function DashboardPage() {
     const { error } = await supabase.from("guest_photos").update({ moderation_status: status }).eq("id", photo.id);
     if (error) setMessage("Could not update this photo.");
     else setPhotos(current => current.map(item => item.id === photo.id ? { ...item, moderation_status: status } : item));
+  }
+
+  async function setGuestPhotoCategory(photo: Photo, category: Photo["category"]) {
+    if (!supabase) return;
+    const { error } = await supabase.from("guest_photos").update({ category }).eq("id", photo.id);
+    if (error) { setMessage("Could not update this photo's slideshow category."); return; }
+    setPhotos(current => current.map(item => item.id === photo.id ? { ...item, category } : item));
+    setMessage("Guest photo category updated.");
   }
 
   
@@ -504,6 +512,13 @@ export default function DashboardPage() {
                           {photo.previewUrl ? (photo.media_type === "video" ? <video className="moderationPhoto" src={photo.previewUrl} controls playsInline /> : photo.media_type === "audio" ? <audio className="moderationAudio" src={photo.previewUrl} controls /> : photo.media_type === "file" ? <a className="moderationFile" href={photo.previewUrl} target="_blank" rel="noreferrer" download={photo.file_name || true}>Open attached file · {photo.file_name || photo.caption || "Download"}</a> : <img className="moderationPhoto" src={photo.previewUrl} alt={photo.caption || "Guest submission"} />) : <p className="moderationEmpty">Preview unavailable</p>}
                           <div className="moderationItemTop"><strong>{photo.caption || photo.file_name || "Guest upload"}</strong><span className={`moderationStatus ${photo.moderation_status}`}>{photo.moderation_status}</span></div>
                           <small className="moderationDate">{new Date(photo.created_at).toLocaleString()}</small>
+                          {photo.moderation_status === "approved" && photo.media_type === "image" && <label className="guestPhotoCategoryPicker">Slideshow category
+                            <select value={photo.category || "guest_memories"} onChange={e => void setGuestPhotoCategory(photo, e.target.value as Photo["category"])}>
+                              <option value="love_story">Our Love Story</option>
+                              <option value="wedding_day">The Wedding Day</option>
+                              <option value="guest_memories">Guest Memories</option>
+                            </select>
+                          </label>}
                           <div className="moderationActions">
                             {photo.moderation_status !== "approved" && <button type="button" onClick={() => setPhotoStatus(photo, "approved")}>Approve</button>}
                             {photo.moderation_status !== "rejected" && <button type="button" className="moderationSecondaryAction" onClick={() => setPhotoStatus(photo, "rejected")}>{photo.moderation_status === "approved" ? "Hide from guestbook" : "Reject"}</button>}
