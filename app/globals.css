@@ -368,3 +368,6 @@
 .publishActions .publishButtonDelete{margin-left:auto;background:#fff7f6;border-color:#e8c9c5;color:#a14e4b}
 .publishActions .publishButtonDelete:hover{background:#f8e8e6;border-color:#d9aaa5}
 @media(max-width:560px){.publishActions .publishButtonDelete{margin-left:0;flex-basis:100%}}
+
+.guestPhotoCategoryPicker{display:grid;gap:6px;margin:10px 0;color:var(--wood);font-size:13px;font-weight:600}
+.guestPhotoCategoryPicker select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #dfcec7;border-radius:6px;background:#fff;color:inherit;font:inherit;font-weight:400}
