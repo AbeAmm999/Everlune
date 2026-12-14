@@ -5,7 +5,6 @@ import { supabase } from "../../lib/supabase";
 
 type Category = "love_story" | "wedding_day" | "guest_memories";
 type Slide = { id: string; url: string; caption: string; category: Category; message?: string };
-const frameStyles = ["memory-polaroid", "memory-classic", "memory-film", "memory-botanical", "memory-editorial", "memory-soft"];
 
 export default function OfficialGallery({ slug, eventId }: { slug: string; eventId: string }) {
   const [slides, setSlides] = useState<Slide[]>([]);
@@ -16,7 +15,6 @@ export default function OfficialGallery({ slug, eventId }: { slug: string; event
   const [music, setMusic] = useState("");
   const [musicName, setMusicName] = useState("");
   const [section, setSection] = useState<"all" | Category>("all");
-  const [frameSeed, setFrameSeed] = useState(0);
 
   useEffect(() => {
     if (!supabase || !eventId) return;
@@ -59,12 +57,11 @@ export default function OfficialGallery({ slug, eventId }: { slug: string; event
   useEffect(() => { setIndex(0); }, [section]);
   useEffect(() => {
     if (!playing || visible.length < 2) return;
-    const timer = window.setInterval(() => { setIndex(i => (i + 1) % visible.length); setFrameSeed(n => n + 1); }, 6500);
+    const timer = window.setInterval(() => { setIndex(i => (i + 1) % visible.length); }, 6500);
     return () => window.clearInterval(timer);
   }, [playing, visible.length]);
   const current = visible[index];
-  const frame = frameStyles[frameSeed % frameStyles.length];
-  const change = (next: number) => { setIndex((next + visible.length) % visible.length); setFrameSeed(n => n + 1); };
+  const change = (next: number) => setIndex((next + visible.length) % visible.length);
   if (!slides.length) return <p className="officialGalleryStatus">{status || "Wedding memories will appear here once photos are published or approved."}</p>;
   return <section className="officialGallery">
     <div className="eyebrow centered">EVERLUNE · WEDDING MEMORIES</div>
@@ -77,7 +74,7 @@ export default function OfficialGallery({ slug, eventId }: { slug: string; event
     </nav>
     {current && <>
       <p className="memorySectionEyebrow">{current.category === "love_story" ? "OUR LOVE STORY" : current.category === "wedding_day" ? "THE WEDDING DAY" : "GUEST MEMORIES"}</p>
-      <div className={"officialGalleryStage memoryFrame " + frame}>
+      <div className="officialGalleryStage memoryFrame memory-editorial">
         <img src={current.url} alt={current.caption} />
         <span className="memoryFrameCaption">{current.caption}</span>
         {current.message && <blockquote className="memoryWishOverlay">“{current.message}”</blockquote>}
