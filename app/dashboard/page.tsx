@@ -500,13 +500,7 @@ export default function DashboardPage() {
                   </div>}
                   {!item.is_published && <p className="eventQrNote">This event is still a draft. Publish it before sharing the QR code with guests.</p>}
                 </div>
-                {item.is_published && <div className="guestLinkPanel">
-                  <div><strong>Guestbook is live</strong><span>Share this link with your guests.</span></div>
-                  <div className="guestLinkActions">
-                    <a className="guestOpenLink" href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook ↗</a>
-                    <button type="button" className="guestCopyButton" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy link</button>
-                  </div>
-                </div>}
+
               </section>
               {!item.archived_at && <details className="dashboardDisclosure" open={reviewingId === item.id}>
                 <summary onClick={e => { e.preventDefault(); void loadReview(item); }}>Review guest submissions <span>Manage guest messages and uploads</span></summary>
@@ -607,6 +601,13 @@ export default function DashboardPage() {
                   </article>)}
                 </>}
               </details>}
+                {item.is_published && <div className="guestLinkPanel">
+                  <div><strong>Guestbook is live</strong><span>Share this link with your guests.</span></div>
+                  <div className="guestLinkActions">
+                    <a className="guestOpenLink" href={"/e/" + item.slug} target="_blank" rel="noreferrer">Open guestbook ↗</a>
+                    <button type="button" className="guestCopyButton" onClick={() => { navigator.clipboard.writeText(window.location.origin + "/e/" + item.slug); setMessage("Guestbook link copied."); }}>Copy link</button>
+                  </div>
+                </div>}
               {!item.archived_at && <details className="dashboardDisclosure zipDisclosure">
                 <summary>Send photo ZIP <span>Prepare and email approved guest photos only</span></summary>
                 <div className="zipPanel">
