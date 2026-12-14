@@ -36,6 +36,31 @@ export default function DashboardPage() {
   const [photographerLinkId, setPhotographerLinkId] = useState("");
   const [officialMusic, setOfficialMusic] = useState<Record<string, { path: string; name: string }>>({});
   const [officialUploadProgress, setOfficialUploadProgress] = useState<{ fileName: string; percent: number; status: string; index: number; total: number } | null>(null);
+  const [eventQrCodes, setEventQrCodes] = useState<Record<string, string>>({});
+  const [qrWorkingId, setQrWorkingId] = useState("");
+
+  async function generateEventQr(eventItem: EventItem) {
+    setQrWorkingId(eventItem.id);
+    setMessage("");
+    try {
+      const QRCode = await import("qrcode");
+      const guestbookUrl = new URL("/e/" + encodeURIComponent(eventItem.slug), window.location.origin).toString();
+      const dataUrl = await QRCode.toDataURL(guestbookUrl, {
+        width: 720,
+        margin: 2,
+        errorCorrectionLevel: "H",
+        color: { dark: "#49383a", light: "#ffffff" },
+      });
+      setEventQrCodes(current => ({ ...current, [eventItem.id]: dataUrl }));
+      setMessage(eventItem.is_published
+        ? "Guestbook QR code generated."
+        : "QR code generated. It will work for guests after this event is published.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not generate this event QR code.");
+    } finally {
+      setQrWorkingId("");
+    }
+  }
 
   async function loadEvents() {
     if (!supabase) return;
@@ -460,6 +485,20 @@ export default function DashboardPage() {
                     ? <button type="button" className="publishButton publishButtonSecondary" disabled={workingId === item.id} onClick={() => restoreEvent(item)}>Restore event</button>
                     : <button type="button" className="publishButton publishButtonQuiet" disabled={workingId === item.id} onClick={() => archiveEvent(item)}>Archive event</button>}
                   <button type="button" className="publishButton publishButtonDelete" disabled={workingId === item.id} onClick={() => deleteWeddingEvent(item)}>{workingId === item.id ? "Deleting..." : "Delete event"}</button>
+                </div>
+                <div className="eventQrPanel">
+                  <div className="eventQrHeading"><div><strong>Guestbook QR code</strong><span>Unique QR code for this event.</span></div>
+                    <button type="button" className="guestCopyButton" disabled={qrWorkingId === item.id} onClick={() => void generateEventQr(item)}>
+                      {qrWorkingId === item.id ? "Generating..." : eventQrCodes[item.id] ? "Regenerate QR" : "Generate QR"}
+                    </button>
+                  </div>
+                  {eventQrCodes[item.id] && <div className="eventQrResult">
+                    <img src={eventQrCodes[item.id]} alt={`Guestbook QR code for ${item.title}`} />
+                    <div><strong>{item.title}</strong><span>{window.location.origin + "/e/" + item.slug}</span>
+                      <a className="eventQrDownload" href={eventQrCodes[item.id]} download={`${item.slug}-guestbook-qr.png`}>Download QR as PNG</a>
+                    </div>
+                  </div>}
+                  {!item.is_published && <p className="eventQrNote">This event is still a draft. Publish it before sharing the QR code with guests.</p>}
                 </div>
                 {item.is_published && <div className="guestLinkPanel">
                   <div><strong>Guestbook is live</strong><span>Share this link with your guests.</span></div>

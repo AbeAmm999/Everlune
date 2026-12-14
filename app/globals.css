@@ -388,3 +388,18 @@
 .memoryWishOverlay{max-width:min(80%,520px);margin:18px auto 0;padding:12px 18px;background:#fffdf4;color:#594b43;border-left:3px solid #c49b85;font-family:Georgia,serif;font-style:italic;text-align:center;box-shadow:0 4px 18px #39291a12}
 .memoryWishCredit{font-size:12px;text-align:center;color:#9a8178}
 @media(max-width:600px){.memoryFrame{padding:16px;min-height:270px}.memorySectionTabs{gap:6px}.memorySectionTabs button{padding:8px 10px;font-size:12px}}
+
+
+/* Per-event guestbook QR generator */
+.eventQrPanel{margin:14px 0 0;padding:14px;background:#fff;border:1px solid #eee4e0;border-radius:6px}
+.eventQrHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eventQrHeading>div,.eventQrResult>div{display:grid;gap:5px;min-width:0}
+.eventQrHeading strong,.eventQrResult strong{font:15px Georgia,serif;color:#754c50}
+.eventQrHeading span,.eventQrResult span,.eventQrNote{font-size:10px;line-height:1.6;color:#927477;overflow-wrap:anywhere}
+.eventQrResult{display:flex;align-items:center;gap:15px;margin-top:14px;padding-top:14px;border-top:1px solid #f0e6e2}
+.eventQrResult img{width:156px;height:156px;object-fit:contain;padding:7px;background:#fff;border:1px solid #eee4e0;border-radius:4px}
+.eventQrDownload{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin-top:5px;padding:10px 13px;background:#754c50;color:#fff;border-radius:4px;font-size:11px;font-weight:600;text-decoration:none}
+.eventQrDownload:hover{background:#5f3d41}
+.eventQrNote{margin:10px 0 0}
+.eventQrHeading button:disabled{opacity:.55;cursor:wait}
+@media(max-width:480px){.eventQrHeading{align-items:flex-start;flex-direction:column}.eventQrResult{align-items:flex-start;flex-direction:column}.eventQrResult img{width:176px;height:176px}}
